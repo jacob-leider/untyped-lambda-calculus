@@ -1,0 +1,30 @@
+#ifndef JL_LAMBDACALCULUS_LAMBDAAPPLICATION_H
+#define JL_LAMBDACALCULUS_LAMBDAAPPLICATION_H
+
+#include "../lex/Token.h"
+#include "LambdaTerm.h"
+
+class LambdaApplication : public LambdaTerm
+{
+  public:
+    LambdaApplication(LambdaTerm function, LambdaTerm applicand,
+                      std::span<Token> tokens, int depth)
+        : LambdaTerm(tokens, depth), _function(function), _applicand(applicand)
+    {
+    }
+
+    static std::optional<LambdaApplication>
+    FromTokens(const std::span<Token> &tokens, size_t &pos, int depth);
+
+    LambdaApplication(LambdaApplication &&) = default;
+    LambdaApplication(const LambdaApplication &) = default;
+    LambdaApplication &operator=(LambdaApplication &&) = default;
+    LambdaApplication &operator=(const LambdaApplication &) = default;
+    ~LambdaApplication() = default;
+
+  private:
+    LambdaTerm _function;
+    LambdaTerm _applicand;
+};
+
+#endif // JL_LAMBDACALCULUS_LAMBDAAPPLICATION_H
