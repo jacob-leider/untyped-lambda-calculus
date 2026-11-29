@@ -41,6 +41,9 @@ class LambdaTerm
     LambdaTerm &operator=(const LambdaTerm &) = default;
     ~LambdaTerm() = default;
 
+    // LambdaTerm and its derived classes must all implement ::FromTokens, and
+    // there must be no dependencies between any of these implementations. For
+    // this reason, ::FromTokens is always static.
     static std::optional<LambdaTerm> FromTokens(const std::span<Token> &tokens,
                                                 int depth, int flags = 0);
 

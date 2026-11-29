@@ -33,7 +33,8 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
     // |                                variable                               |
     // +-----------------------------------------------------------------------+
 
-    auto arg = LambdaVariable::FromTokens(tokens.subspan(pos, 1), depth + 1);
+    auto arg = LambdaVariable::FromTokens(tokens.subspan(pos, 1), depth + 1,
+                                          flags = sharedFlags);
     if (!arg.has_value())
     {
         std::cout << std::string((4 * depth) + 1, ' ')
@@ -62,9 +63,9 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
     // +-----------------------------------------------------------------------+
 
     int bodyFlags = sharedFlags;
-    if (parserFlagIsSet(flags, MustConsumeAllTokens))
+    if (parserFlagIsSet(flags, ParserFlag::MustConsumeAllTokens))
     {
-        bodyFlags = setParserFlag(bodyFlags, MustConsumeAllTokens);
+        bodyFlags = setParserFlag(bodyFlags, ParserFlag::MustConsumeAllTokens);
     }
 
     auto body = LambdaTerm::FromTokens(tokens.subspan(pos), depth + 1,
@@ -78,7 +79,8 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
 
     pos += body.value().size();
 
-    if (pos < tokens.size() && parserFlagIsSet(flags, MustConsumeAllTokens))
+    if (pos < tokens.size() &&
+        parserFlagIsSet(flags, ParserFlag::MustConsumeAllTokens))
     {
         // Did not consume all tokens. Pretty sure parsing the body would catch
         // this anyway, but may as well be extra careful.

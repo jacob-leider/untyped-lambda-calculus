@@ -12,9 +12,10 @@ std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
               << "Try term\n";
 
     int sharedFlags = 0;
-    if (parserFlagIsSet(flags, MustConsumeAllTokens))
+    if (parserFlagIsSet(flags, ParserFlag::MustConsumeAllTokens))
     {
-        sharedFlags = setParserFlag(sharedFlags, MustConsumeAllTokens);
+        sharedFlags =
+            setParserFlag(sharedFlags, ParserFlag::MustConsumeAllTokens);
     }
 
     // Try as variable

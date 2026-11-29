@@ -82,7 +82,8 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
 
     pos++;
 
-    if (pos < tokens.size() && parserFlagIsSet(flags, MustConsumeAllTokens))
+    if (pos < tokens.size() &&
+        parserFlagIsSet(flags, ParserFlag::MustConsumeAllTokens))
     {
         // Did not consume all tokens.
         return {std::nullopt};
