@@ -3,6 +3,7 @@
 
 #include "../lex/Token.h"
 #include "LambdaTerm.h"
+#include <stdexcept>
 #include <string>
 
 class LambdaVariable : public LambdaTerm
@@ -11,6 +12,11 @@ class LambdaVariable : public LambdaTerm
     LambdaVariable(std::span<Token> tokens, int depth)
         : LambdaTerm(tokens, depth)
     {
+        if (tokens.size() != 1)
+        {
+            throw std::runtime_error("tried to construct a lambda variable "
+                                     "with more than one token");
+        }
     }
 
     static std::optional<LambdaVariable>

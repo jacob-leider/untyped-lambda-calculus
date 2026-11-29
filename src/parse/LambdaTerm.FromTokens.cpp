@@ -6,17 +6,16 @@
 #include "LambdaVariable.h"
 
 std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
-                                                 size_t &pos, int depth)
+                                                 int depth)
 {
     std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
               << "Try term\n";
 
     // Try as variable
     // E -> V
-    auto var = LambdaVariable::FromTokens(tokens.subspan(pos, 1), depth + 1);
+    auto var = LambdaVariable::FromTokens(tokens.subspan(0, 1), depth + 1);
     if (var.has_value())
     {
-        pos++; // Still doesn't set `pos`
         std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
                   << "ter - constructed (ter): " << std::string(var.value())
                   << '\n';
@@ -25,7 +24,7 @@ std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
 
     // Try as absraction
     // E -> λV.E
-    auto abs = LambdaAbstraction::FromTokens(tokens, pos, depth + 1);
+    auto abs = LambdaAbstraction::FromTokens(tokens, depth + 1);
     if (abs.has_value())
     {
         std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
@@ -36,7 +35,7 @@ std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
 
     // Try as application
     // E -> (E E)
-    auto app = LambdaApplication::FromTokens(tokens, pos, depth + 1);
+    auto app = LambdaApplication::FromTokens(tokens, depth + 1);
     if (app.has_value())
     {
         std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
@@ -45,6 +44,5 @@ std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
         return app;
     }
 
-    // If none of the `parse*` functions above passed, they all reset `pos`.
     return {std::nullopt};
 }

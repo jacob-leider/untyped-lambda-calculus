@@ -20,12 +20,11 @@ class LambdaTerm
     ~LambdaTerm() = default;
 
     static std::optional<LambdaTerm> FromTokens(const std::span<Token> &tokens,
-                                                size_t &pos, int depth);
+                                                int depth);
 
-    static std::optional<LambdaTerm> FromTokens(const std::span<Token> &tokens,
-                                                size_t &pos)
+    static std::optional<LambdaTerm> FromTokens(const std::span<Token> &tokens)
     {
-        return FromTokens(tokens, pos, 0);
+        return FromTokens(tokens, 0);
     }
 
     operator std::string() const;
