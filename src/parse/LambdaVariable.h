@@ -20,7 +20,7 @@ class LambdaVariable : public LambdaTerm
     }
 
     static std::optional<LambdaVariable>
-    FromTokens(const std::span<Token> &tokens, int depth);
+    FromTokens(const std::span<Token> &tokens, int depth, int flags = 0);
 
     LambdaVariable(LambdaVariable &&) = default;
     LambdaVariable(const LambdaVariable &) = default;

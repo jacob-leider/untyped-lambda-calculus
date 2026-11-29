@@ -14,7 +14,7 @@ class LambdaApplication : public LambdaTerm
     }
 
     static std::optional<LambdaApplication>
-    FromTokens(const std::span<Token> &tokens, int depth);
+    FromTokens(const std::span<Token> &tokens, int depth, int flags = 0);
 
     LambdaApplication(LambdaApplication &&) = default;
     LambdaApplication(const LambdaApplication &) = default;

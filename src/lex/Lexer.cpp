@@ -20,8 +20,8 @@ std::optional<std::vector<Token>> tokenize(const std::string &input)
         if (!tok.has_value())
         {
             // TODO: Point to the position in the error output
-            std::cout << "Unexpected character sequence at position " << pos
-                      << '\n';
+            std::cout << "Unexpected character sequence '" << input[0]
+                      << "...' at position " << pos << '\n';
             return {std::nullopt};
         }
 

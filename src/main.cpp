@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <getopt.h>
 #include <iostream>
+#include <ostream>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,7 @@ int main(int argc, char **argv)
 
     // Defaults
     bool verbose = false;
+    bool mustConsumeEntireString = false;
     int port = 8080;
 
     if (argc < 2)
@@ -24,7 +26,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    const std::array<option, 3> long_opts = {
+    const std::array<option, 4> long_opts = {
         option{
             .name = "verbose",
             .has_arg = no_argument,
@@ -37,6 +39,12 @@ int main(int argc, char **argv)
             .flag = nullptr,
             .val = 'p',
         },
+        option{
+            .name = "strict",
+            .has_arg = no_argument,
+            .flag = nullptr,
+            .val = 's', // TODO: Don't use 's' for this
+        },
         {
             .name = nullptr,
             .has_arg = 0,
@@ -46,9 +54,10 @@ int main(int argc, char **argv)
     };
 
     int opt;
-    while ((opt = getopt_long(argc, argv, "vp:", long_opts.data(), nullptr)) !=
+    while ((opt = getopt_long(argc, argv, "vp:s", long_opts.data(), nullptr)) !=
            -1)
     {
+        std::cout << "opt: " << opt << std::endl;
         switch (opt)
         {
         case 'v':
@@ -57,6 +66,9 @@ int main(int argc, char **argv)
         case 'p':
             port = std::stoi(optarg);
             break; // optarg holds the value
+        case 's':
+            mustConsumeEntireString = true;
+            break;
         default:
             return 1; // Prints automatic error message
         }
@@ -69,7 +81,13 @@ int main(int argc, char **argv)
         positional_args.emplace_back(argv[i]);
     }
 
-    std::string input(argv[1]);
+    if (positional_args.empty())
+    {
+        // Requires a positional arg unless we allow "--file/-f" in the future
+        return 1;
+    }
+
+    std::string input(positional_args[0]);
 
     // +-----------------------------------------------------------------------+
     // |                          Tokenize input                               |
@@ -88,8 +106,10 @@ int main(int argc, char **argv)
     // |                              PARSING                                  |
     // +-----------------------------------------------------------------------+
 
-    size_t pos = 0;
-    auto term = LambdaTerm::FromTokens(tokens, pos);
+    int flags = 0;
+    flags = setParserFlag(flags, MustConsumeAllTokens);
+
+    auto term = LambdaTerm::FromTokens(tokens, mustConsumeEntireString, flags);
 
     if (term.has_value())
     {
@@ -97,7 +117,7 @@ int main(int argc, char **argv)
     }
     else
     {
-        std::cout << "Parsing failed (oh brother...)\n";
+        std::cout << "Parsing failed. Terrible job\n";
     }
 
     return 0;

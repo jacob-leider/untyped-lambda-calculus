@@ -6,14 +6,21 @@
 #include "LambdaVariable.h"
 
 std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
-                                                 int depth)
+                                                 int depth, int flags)
 {
     std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
               << "Try term\n";
 
+    int sharedFlags = 0;
+    if (parserFlagIsSet(flags, MustConsumeAllTokens))
+    {
+        sharedFlags = setParserFlag(sharedFlags, MustConsumeAllTokens);
+    }
+
     // Try as variable
     // E -> V
-    auto var = LambdaVariable::FromTokens(tokens.subspan(0, 1), depth + 1);
+    auto var = LambdaVariable::FromTokens(tokens.subspan(0, 1), depth + 1,
+                                          flags = sharedFlags);
     if (var.has_value())
     {
         std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
@@ -24,7 +31,8 @@ std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
 
     // Try as absraction
     // E -> λV.E
-    auto abs = LambdaAbstraction::FromTokens(tokens, depth + 1);
+    auto abs =
+        LambdaAbstraction::FromTokens(tokens, depth + 1, flags = sharedFlags);
     if (abs.has_value())
     {
         std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
@@ -35,7 +43,8 @@ std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
 
     // Try as application
     // E -> (E E)
-    auto app = LambdaApplication::FromTokens(tokens, depth + 1);
+    auto app =
+        LambdaApplication::FromTokens(tokens, depth + 1, flags = sharedFlags);
     if (app.has_value())
     {
         std::cout << std::string(static_cast<size_t>(4 * depth), ' ')

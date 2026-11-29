@@ -2,12 +2,34 @@
 #define JL_LAMBDATERM_H
 
 #include "../lex/Token.h"
+#include <cstdint>
 #include <iostream>
 #include <optional>
 #include <span>
 #include <string>
 #include <utility>
 #include <vector>
+
+/// Parsing a term is simple. For each subterm,
+/// 1. Set the appropriate parser flags
+/// 2. Call the term's ::FromTokens implementation (or manually parse in a few
+/// special cases) If ::FromTokens fails, return null.
+/// 3. Advance the position variable `pos` by the size of the newly constructed
+/// subterm
+
+enum ParserFlag : uint8_t // whatever shuts clangd up
+{
+    MustConsumeAllTokens = 1 << 0,
+};
+
+inline bool parserFlagIsSet(int mask, ParserFlag flag)
+{
+    return (mask & flag) != 0;
+}
+
+inline int setParserFlag(int mask, ParserFlag flag) { return mask | flag; }
+
+inline int resetParserFlag(int mask, ParserFlag flag) { return mask & (~flag); }
 
 class LambdaTerm
 {
@@ -20,11 +42,12 @@ class LambdaTerm
     ~LambdaTerm() = default;
 
     static std::optional<LambdaTerm> FromTokens(const std::span<Token> &tokens,
-                                                int depth);
+                                                int depth, int flags = 0);
 
-    static std::optional<LambdaTerm> FromTokens(const std::span<Token> &tokens)
+    static std::optional<LambdaTerm> FromTokens(const std::span<Token> &tokens,
+                                                int flags = 0)
     {
-        return FromTokens(tokens, 0);
+        return FromTokens(tokens, 0, flags);
     }
 
     operator std::string() const;

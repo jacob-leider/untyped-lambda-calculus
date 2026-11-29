@@ -1,11 +1,16 @@
 #include "LambdaAbstraction.h"
+#include "LambdaTerm.h"
 
 #include <cstddef>
+#include <optional>
 #include <string>
 
 std::optional<LambdaAbstraction>
-LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth)
+LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
+                              int flags)
 {
+    int sharedFlags = 0;
+
     std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
               << "Try abstraction\n";
 
@@ -56,7 +61,14 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth)
     // |                                  body                                 |
     // +-----------------------------------------------------------------------+
 
-    auto body = LambdaTerm::FromTokens(tokens.subspan(pos), depth + 1);
+    int bodyFlags = sharedFlags;
+    if (parserFlagIsSet(flags, MustConsumeAllTokens))
+    {
+        bodyFlags = setParserFlag(bodyFlags, MustConsumeAllTokens);
+    }
+
+    auto body = LambdaTerm::FromTokens(tokens.subspan(pos), depth + 1,
+                                       flags = bodyFlags);
     if (!body.has_value())
     {
         std::cout << std::string((4 * depth) + 1, ' ')
@@ -65,6 +77,13 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth)
     }
 
     pos += body.value().size();
+
+    if (pos < tokens.size() && parserFlagIsSet(flags, MustConsumeAllTokens))
+    {
+        // Did not consume all tokens. Pretty sure parsing the body would catch
+        // this anyway, but may as well be extra careful.
+        return {std::nullopt};
+    }
 
     // Good.
     auto term = LambdaAbstraction(arg.value(), body.value(),

@@ -2,9 +2,11 @@
 #include "LambdaTerm.h"
 
 #include <cstddef>
+#include <optional>
 
 std::optional<LambdaApplication>
-LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth)
+LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
+                              int flags)
 {
     std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
               << "Try application\n";
@@ -28,7 +30,8 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth)
     // |                                function                               |
     // +-----------------------------------------------------------------------+
 
-    auto firstTerm = LambdaTerm::FromTokens(tokens.subspan(pos), depth + 1);
+    auto firstTerm =
+        LambdaTerm::FromTokens(tokens.subspan(pos), depth + 1, flags = 0);
     if (!firstTerm.has_value())
     {
         std::cout << std::string((4 * depth) + 1, ' ')
@@ -55,7 +58,8 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth)
     // |                               applicand                               |
     // +-----------------------------------------------------------------------+
 
-    auto secondTerm = LambdaTerm::FromTokens(tokens.subspan(pos), depth + 1);
+    auto secondTerm =
+        LambdaTerm::FromTokens(tokens.subspan(pos), depth + 1, flags = 0);
     if (!secondTerm.has_value())
     {
         std::cout << std::string((4 * depth) + 1, ' ')
@@ -77,6 +81,12 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth)
     }
 
     pos++;
+
+    if (pos < tokens.size() && parserFlagIsSet(flags, MustConsumeAllTokens))
+    {
+        // Did not consume all tokens.
+        return {std::nullopt};
+    }
 
     const auto term = LambdaApplication(firstTerm.value(), secondTerm.value(),
                                         tokens.subspan(0, pos), depth);
