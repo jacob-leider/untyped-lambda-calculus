@@ -6,10 +6,11 @@
 
 std::optional<LambdaApplication>
 LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
-                              int flags)
+                              ParseLogger &logger, ParseFlags flags)
 {
-    std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
-              << "Try application\n";
+    logger.Log("try application", {.depth = depth, .flags = flags});
+
+    ParseFlags sharedFlags;
 
     size_t pos = 0;
 
@@ -19,8 +20,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
 
     if (pos >= tokens.size() || tokens[pos].type() != Token::LParen)
     {
-        std::cout << std::string((4 * depth) + 1, ' ')
-                  << "app - expected \"(\"\n";
+        logger.Log("expected \"(\"\n", {.depth = depth, .flags = flags});
         return {std::nullopt};
     }
 
@@ -30,12 +30,12 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
     // |                                function                               |
     // +-----------------------------------------------------------------------+
 
-    auto firstTerm =
-        LambdaTerm::FromTokens(tokens.subspan(pos), depth + 1, flags = 0);
+    auto firstTerm = LambdaTerm::FromTokens(tokens.subspan(pos), depth + 1,
+                                            logger, flags = sharedFlags);
     if (!firstTerm.has_value())
     {
-        std::cout << std::string((4 * depth) + 1, ' ')
-                  << "app - first term parse failed\n";
+        logger.Log("first term parse failed\"(\"\n",
+                   {.depth = depth, .flags = flags});
         return {std::nullopt};
     }
 
@@ -47,8 +47,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
 
     if (pos >= tokens.size() || tokens[pos].type() != Token::Space)
     {
-        std::cout << std::string((4 * depth) + 1, ' ')
-                  << "app - expected \" \"\n";
+        logger.Log("expected \" \"\n", {.depth = depth, .flags = flags});
         return {std::nullopt};
     }
 
@@ -58,12 +57,13 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
     // |                               applicand                               |
     // +-----------------------------------------------------------------------+
 
-    auto secondTerm =
-        LambdaTerm::FromTokens(tokens.subspan(pos), depth + 1, flags = 0);
+    auto secondTerm = LambdaTerm::FromTokens(tokens.subspan(pos), depth + 1,
+                                             logger, flags = sharedFlags);
     if (!secondTerm.has_value())
     {
-        std::cout << std::string((4 * depth) + 1, ' ')
-                  << "app - second term parse failed\n";
+
+        logger.Log("second term parse failed\n",
+                   {.depth = depth, .flags = flags});
         return {std::nullopt};
     }
 
@@ -75,25 +75,24 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
 
     if (pos >= tokens.size() || tokens[pos].type() != Token::RParen)
     {
-        std::cout << std::string((4 * depth) + 1, ' ')
-                  << "app - expected \")\"\n";
+        logger.Log("expected \")\"\n", {.depth = depth, .flags = flags});
         return {std::nullopt};
     }
 
     pos++;
 
-    if (pos < tokens.size() &&
-        parserFlagIsSet(flags, ParserFlag::MustConsumeAllTokens))
+    if (pos < tokens.size() && flags.IsSet(ParseFlag::MustConsumeAllTokens))
     {
         // Did not consume all tokens.
         return {std::nullopt};
     }
 
     const auto term = LambdaApplication(firstTerm.value(), secondTerm.value(),
-                                        tokens.subspan(0, pos), depth);
+                                        tokens.subspan(0, pos), depth, logger,
+                                        flags = sharedFlags);
 
-    std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
-              << "ter - constructed: " << std::string(term) << '\n';
+    logger.Log("constructed: " + std::string(term),
+               {.depth = depth, .flags = flags});
 
     return {term};
 }

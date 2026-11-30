@@ -9,14 +9,16 @@ class LambdaAbstraction : public LambdaTerm
 {
   public:
     LambdaAbstraction(LambdaVariable parameter, LambdaTerm body,
-                      std::span<Token> tokens, int depth)
-        : LambdaTerm(tokens, depth), _parameter(std::move(parameter)),
-          _body(body)
+                      std::span<Token> tokens, int depth, ParseLogger &logger,
+                      ParseFlags flags)
+        : LambdaTerm(tokens, depth, logger, flags),
+          _parameter(std::move(parameter)), _body(body)
     {
     }
 
     static std::optional<LambdaAbstraction>
-    FromTokens(const std::span<Token> &tokens, int depth, int flags = 0);
+    FromTokens(const std::span<Token> &tokens, int depth, ParseLogger &logger,
+               ParseFlags flags = ParseFlags(0));
 
     LambdaAbstraction(LambdaAbstraction &&) = default;
     LambdaAbstraction(const LambdaAbstraction &) = default;

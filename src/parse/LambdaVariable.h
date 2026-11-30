@@ -9,8 +9,9 @@
 class LambdaVariable : public LambdaTerm
 {
   public:
-    LambdaVariable(std::span<Token> tokens, int depth)
-        : LambdaTerm(tokens, depth)
+    LambdaVariable(std::span<Token> tokens, int depth, ParseLogger &logger,
+                   ParseFlags flags = ParseFlags(0))
+        : LambdaTerm(tokens, depth, logger, flags)
     {
         if (tokens.size() != 1)
         {
@@ -20,7 +21,8 @@ class LambdaVariable : public LambdaTerm
     }
 
     static std::optional<LambdaVariable>
-    FromTokens(const std::span<Token> &tokens, int depth, int flags = 0);
+    FromTokens(const std::span<Token> &tokens, int depth, ParseLogger &logger,
+               ParseFlags flags = ParseFlags(0));
 
     LambdaVariable(LambdaVariable &&) = default;
     LambdaVariable(const LambdaVariable &) = default;

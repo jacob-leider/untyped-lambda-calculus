@@ -6,53 +6,51 @@
 #include "LambdaVariable.h"
 
 std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
-                                                 int depth, int flags)
+                                                 int depth, ParseLogger &logger,
+                                                 ParseFlags flags)
 {
-    std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
-              << "Try term\n";
+    logger.Log("try term", {.depth = depth, .flags = flags});
 
-    int sharedFlags = 0;
-    if (parserFlagIsSet(flags, ParserFlag::MustConsumeAllTokens))
+    ParseFlags sharedFlags;
+    if (flags.IsSet(ParseFlag::MustConsumeAllTokens))
     {
-        sharedFlags =
-            setParserFlag(sharedFlags, ParserFlag::MustConsumeAllTokens);
+        sharedFlags.Set(MustConsumeAllTokens);
     }
 
     // Try as variable
     // E -> V
     auto var = LambdaVariable::FromTokens(tokens.subspan(0, 1), depth + 1,
-                                          flags = sharedFlags);
+                                          logger, flags = sharedFlags);
     if (var.has_value())
     {
-        std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
-                  << "ter - constructed (ter): " << std::string(var.value())
-                  << '\n';
+        logger.Log("constructed" + std::string(var.value()),
+                   {.depth = depth, .flags = flags});
         return var;
     }
 
     // Try as absraction
     // E -> λV.E
-    auto abs =
-        LambdaAbstraction::FromTokens(tokens, depth + 1, flags = sharedFlags);
+    auto abs = LambdaAbstraction::FromTokens(tokens, depth + 1, logger,
+                                             flags = sharedFlags);
     if (abs.has_value())
     {
-        std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
-                  << "ter - constructed (ter): " << std::string(abs.value())
-                  << '\n';
+        logger.Log("constructed" + std::string(abs.value()),
+                   {.depth = depth, .flags = flags});
         return abs;
     }
 
     // Try as application
     // E -> (E E)
-    auto app =
-        LambdaApplication::FromTokens(tokens, depth + 1, flags = sharedFlags);
+    auto app = LambdaApplication::FromTokens(tokens, depth + 1, logger,
+                                             flags = sharedFlags);
     if (app.has_value())
     {
-        std::cout << std::string(static_cast<size_t>(4 * depth), ' ')
-                  << "ter - constructed (ter): " << std::string(app.value())
-                  << '\n';
+        logger.Log("constructed" + std::string(app.value()),
+                   {.depth = depth, .flags = flags});
         return app;
     }
 
+    logger.Log("failed" + std::string(app.value()),
+               {.depth = depth, .flags = flags});
     return {std::nullopt};
 }

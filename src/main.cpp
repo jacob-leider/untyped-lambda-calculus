@@ -57,7 +57,6 @@ int main(int argc, char **argv)
     while ((opt = getopt_long(argc, argv, "vp:s", long_opts.data(), nullptr)) !=
            -1)
     {
-        std::cout << "opt: " << opt << std::endl;
         switch (opt)
         {
         case 'v':
@@ -106,14 +105,22 @@ int main(int argc, char **argv)
     // |                              PARSING                                  |
     // +-----------------------------------------------------------------------+
 
-    int flags = 0;
-    flags = setParserFlag(flags, MustConsumeAllTokens);
+    ParseFlags flags;
+    flags.Set(MustConsumeAllTokens);
+    ParseLogger logger;
 
-    auto term = LambdaTerm::FromTokens(tokens, mustConsumeEntireString, flags);
+    auto term = LambdaTerm::FromTokens(tokens, flags);
 
     if (term.has_value())
     {
         std::cout << "Parsed successfully!\n";
+        std::cout << "--------------------\n";
+        for (auto logLine : term.value().GetLogLines())
+        {
+            std::string line = logLine.plainText;
+            auto metadata = logLine.metadata;
+            std::cout << '\t' << line << std::endl;
+        }
     }
     else
     {

@@ -8,13 +8,16 @@ class LambdaApplication : public LambdaTerm
 {
   public:
     LambdaApplication(LambdaTerm function, LambdaTerm applicand,
-                      std::span<Token> tokens, int depth)
-        : LambdaTerm(tokens, depth), _function(function), _applicand(applicand)
+                      std::span<Token> tokens, int depth, ParseLogger &logger,
+                      ParseFlags flags)
+        : LambdaTerm(tokens, depth, logger, flags), _function(function),
+          _applicand(applicand)
     {
     }
 
     static std::optional<LambdaApplication>
-    FromTokens(const std::span<Token> &tokens, int depth, int flags = 0);
+    FromTokens(const std::span<Token> &tokens, int depth, ParseLogger &logger,
+               ParseFlags flags = ParseFlags(0));
 
     LambdaApplication(LambdaApplication &&) = default;
     LambdaApplication(const LambdaApplication &) = default;
