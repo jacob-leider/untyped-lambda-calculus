@@ -1,8 +1,6 @@
 #include "lex/Lexer.h"
-#include <cstddef>
 #include <getopt.h>
-#include <iostream>
-#include <ostream>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -123,11 +121,11 @@ int main(int argc, char **argv)
     {
         std::cout << "Parsed successfully!\n";
         std::cout << "--------------------\n";
-        for (auto logLine : logger.GetLogLines())
+        for (const auto &logLine : logger.GetLogLines())
         {
             std::string line = logLine.plainText;
             auto metadata = logLine.metadata;
-            std::cout << '\t' << line << std::endl;
+            std::cout << '\t' << line << '\n';
         }
     }
     else

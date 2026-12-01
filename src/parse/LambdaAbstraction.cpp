@@ -4,6 +4,11 @@
 #include <cstddef>
 #include <optional>
 #include <string>
+LambdaAbstraction::LambdaAbstraction(LambdaVariable parameter, LambdaTerm body,
+                                     std::span<Token> tokens)
+    : LambdaTerm(tokens), _parameter(std::move(parameter)), _body(body)
+{
+}
 
 std::optional<LambdaAbstraction>
 LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
@@ -58,7 +63,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
     // +-----------------------------------------------------------------------+
 
     ParseFlags bodyFlags = sharedFlags;
-    if (flags.IsSet(MustConsumeAllTokens))
+    if (flags.Test(MustConsumeAllTokens))
     {
         bodyFlags.Set(MustConsumeAllTokens);
     }
@@ -73,7 +78,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
 
     pos += body.value().size();
 
-    if (pos < tokens.size() && flags.IsSet(MustConsumeAllTokens))
+    if (pos < tokens.size() && flags.Test(MustConsumeAllTokens))
     {
         // Did not consume all tokens. Pretty sure parsing the body would catch
         // this anyway, but may as well be extra careful.

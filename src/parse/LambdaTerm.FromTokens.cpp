@@ -1,9 +1,15 @@
-#include <cstddef>
-
+#include "LambdaTerm.h"
 #include "LambdaAbstraction.h"
 #include "LambdaApplication.h"
-#include "LambdaTerm.h"
 #include "LambdaVariable.h"
+#include <optional>
+
+std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
+                                                 ParseLogger &logger,
+                                                 ParseFlags flags)
+{
+    return FromTokens(tokens, 0, logger, flags);
+}
 
 std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
                                                  int depth, ParseLogger &logger,
@@ -12,7 +18,7 @@ std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
     logger.Log("try term", {.depth = depth, .flags = flags});
 
     ParseFlags sharedFlags;
-    if (flags.IsSet(ParseFlag::MustConsumeAllTokens))
+    if (flags.Test(ParseFlag::MustConsumeAllTokens))
     {
         sharedFlags.Set(MustConsumeAllTokens);
     }

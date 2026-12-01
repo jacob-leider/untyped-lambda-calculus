@@ -2,14 +2,9 @@
 #define JL_LAMBDATERM_H
 
 #include "../lex/Token.h"
-#include <algorithm>
-#include <cmath>
-#include <cstdint>
-#include <iostream>
 #include <optional>
 #include <span>
 #include <string>
-#include <utility>
 #include <vector>
 
 /// Base class for lambda terms. ::FromTokens implements an LL(k)-parser. Though
@@ -35,49 +30,28 @@ class ParseFlags
 {
   public:
     // Default: no flags set
-    ParseFlags() : ParseFlags(0) {}
+    ParseFlags();
     // Copy from int: Note that cast-to-int is not implemented. This is an
     // intentional design choice to encourage callers to be aware of what they
     // are constructing.
-    ParseFlags(int mask, const std::vector<ParseFlag> &flags = {}) : _mask(mask)
-    {
-        Set(flags);
-    }
-
+    ParseFlags(int mask, const std::vector<ParseFlag> &flags = {});
     ParseFlags(ParseFlags &&) = default;
     ParseFlags(const ParseFlags &) = default;
     ParseFlags &operator=(ParseFlags &&) = default;
     ParseFlags &operator=(const ParseFlags &) = default;
     ~ParseFlags() = default;
 
-    bool IsSet(ParseFlag flag) const { return (_mask & flag) != 0; }
-
-    bool AreSet(std::vector<ParseFlag> flags)
-    {
-        return std::ranges::any_of(flags, [this](const auto &flag)
-                                   { return IsSet(flag); });
-    }
-
-    void Set(ParseFlag flag) { _mask |= flag; }
-
-    void Set(const std::vector<ParseFlag> &flags)
-    {
-        std::ranges::for_each(flags, [this](const auto &flag) { Set(flag); });
-    }
-
-    void Reset(ParseFlag flag) { _mask &= (~flag); }
-
-    void Reset(const std::vector<ParseFlag> &flags)
-    {
-        std::ranges::for_each(flags, [this](const auto &flag) { Reset(flag); });
-    }
+    bool Test(ParseFlag flag) const;
+    bool AreSet(std::vector<ParseFlag> flags);
+    void Set(ParseFlag flag);
+    void Set(const std::vector<ParseFlag> &flags);
+    void Reset(ParseFlag flag);
+    void Reset(const std::vector<ParseFlag> &flags);
 
   private:
     int _mask;
 };
 
-// TODO: ParseLogMetadata and LambdaTerm share a lot of redundant information.
-// Work out a way to factor this out.
 struct ParseLogMetadata
 {
     int depth;        // Term depth when the line was logged
@@ -131,10 +105,7 @@ class LambdaTerm
     // this reason, ::FromTokens is always static.
     static std::optional<LambdaTerm>
     FromTokens(const std::span<Token> &tokens, ParseLogger &logger,
-               ParseFlags flags = ParseFlags(0))
-    {
-        return FromTokens(tokens, 0, logger, flags);
-    }
+               ParseFlags flags = ParseFlags(0));
 
     operator std::string() const;
 

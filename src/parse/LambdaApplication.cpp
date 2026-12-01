@@ -1,8 +1,13 @@
 #include "LambdaApplication.h"
 #include "LambdaTerm.h"
-
-#include <cstddef>
 #include <optional>
+#include <span>
+
+LambdaApplication::LambdaApplication(LambdaTerm function, LambdaTerm applicand,
+                                     std::span<Token> tokens)
+    : LambdaTerm(tokens), _function(function), _applicand(applicand)
+{
+}
 
 std::optional<LambdaApplication>
 LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
@@ -81,7 +86,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
 
     pos++;
 
-    if (pos < tokens.size() && flags.IsSet(ParseFlag::MustConsumeAllTokens))
+    if (pos < tokens.size() && flags.Test(ParseFlag::MustConsumeAllTokens))
     {
         // Did not consume all tokens.
         return {std::nullopt};
