@@ -109,13 +109,13 @@ int main(int argc, char **argv)
     flags.Set(MustConsumeAllTokens);
     ParseLogger logger;
 
-    auto term = LambdaTerm::FromTokens(tokens, flags);
+    auto term = LambdaTerm::FromTokens(tokens, logger, flags);
 
     if (term.has_value())
     {
         std::cout << "Parsed successfully!\n";
         std::cout << "--------------------\n";
-        for (auto logLine : term.value().GetLogLines())
+        for (auto logLine : logger.GetLogLines())
         {
             std::string line = logLine.plainText;
             auto metadata = logLine.metadata;

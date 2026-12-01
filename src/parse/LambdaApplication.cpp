@@ -88,8 +88,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
     }
 
     const auto term = LambdaApplication(firstTerm.value(), secondTerm.value(),
-                                        tokens.subspan(0, pos), depth, logger,
-                                        flags = sharedFlags);
+                                        tokens.subspan(0, pos));
 
     logger.Log("constructed: " + std::string(term),
                {.depth = depth, .flags = flags});

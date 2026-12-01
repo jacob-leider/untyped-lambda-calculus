@@ -8,10 +8,8 @@ class LambdaApplication : public LambdaTerm
 {
   public:
     LambdaApplication(LambdaTerm function, LambdaTerm applicand,
-                      std::span<Token> tokens, int depth, ParseLogger &logger,
-                      ParseFlags flags)
-        : LambdaTerm(tokens, depth, logger, flags), _function(function),
-          _applicand(applicand)
+                      std::span<Token> tokens)
+        : LambdaTerm(tokens), _function(function), _applicand(applicand)
     {
     }
 

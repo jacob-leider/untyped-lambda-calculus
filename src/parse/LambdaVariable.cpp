@@ -13,11 +13,11 @@ LambdaVariable::FromTokens(const std::span<Token> &tokens, int depth,
     if (tokens.empty() || tokens[0].type() != Token::Name)
     {
 
-        logger.Log("expected a name", {.depth = depth, .flags = flags});
+        logger.Log("expected name", {.depth = depth, .flags = flags});
         return {std::nullopt};
     }
 
-    auto term = LambdaVariable(tokens.subspan(0, 1), depth, logger);
+    auto term = LambdaVariable(tokens.subspan(0, 1));
 
     logger.Log("constructed" + std::string(term),
                {.depth = depth, .flags = flags});

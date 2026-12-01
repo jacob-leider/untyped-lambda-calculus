@@ -9,10 +9,8 @@ class LambdaAbstraction : public LambdaTerm
 {
   public:
     LambdaAbstraction(LambdaVariable parameter, LambdaTerm body,
-                      std::span<Token> tokens, int depth, ParseLogger &logger,
-                      ParseFlags flags)
-        : LambdaTerm(tokens, depth, logger, flags),
-          _parameter(std::move(parameter)), _body(body)
+                      std::span<Token> tokens)
+        : LambdaTerm(tokens), _parameter(std::move(parameter)), _body(body)
     {
     }
 

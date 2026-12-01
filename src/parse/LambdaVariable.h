@@ -9,9 +9,7 @@
 class LambdaVariable : public LambdaTerm
 {
   public:
-    LambdaVariable(std::span<Token> tokens, int depth, ParseLogger &logger,
-                   ParseFlags flags = ParseFlags(0))
-        : LambdaTerm(tokens, depth, logger, flags)
+    LambdaVariable(std::span<Token> tokens) : LambdaTerm(tokens)
     {
         if (tokens.size() != 1)
         {

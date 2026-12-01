@@ -2,9 +2,7 @@
 #include <string>
 #include <sys/_pthread/_pthread_types.h>
 
-LambdaTerm::LambdaTerm(std::span<Token> tokens, int depth, ParseLogger &logger,
-                       ParseFlags flags)
-    : _tokens(tokens), _depth(depth), _logger(logger), _flags(flags)
+LambdaTerm::LambdaTerm(std::span<Token> tokens) : _tokens(tokens)
 {
     //
 }

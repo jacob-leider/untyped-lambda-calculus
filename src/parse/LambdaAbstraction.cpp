@@ -11,7 +11,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
 {
     ParseFlags sharedFlags;
 
-    logger.Log("Try abstraction", {.depth = depth, .flags = flags});
+    logger.Log("try abstraction", {.depth = depth, .flags = flags});
 
     size_t pos = 0;
 
@@ -82,8 +82,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
 
     // Good.
     auto term =
-        LambdaAbstraction(arg.value(), body.value(), tokens.subspan(0, pos),
-                          depth, logger, sharedFlags);
+        LambdaAbstraction(arg.value(), body.value(), tokens.subspan(0, pos));
 
     logger.Log("constructed", {.depth = depth, .flags = flags});
 

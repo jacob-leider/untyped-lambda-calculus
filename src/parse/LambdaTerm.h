@@ -35,15 +35,11 @@ class ParseFlags
 {
   public:
     // Default: no flags set
-    ParseFlags() : _mask(0) {}
+    ParseFlags() : ParseFlags(0) {}
     // Copy from int: Note that cast-to-int is not implemented. This is an
     // intentional design choice to encourage callers to be aware of what they
     // are constructing.
-    ParseFlags(int mask) : _mask(mask) {}
-    // List of flags
-    ParseFlags(std::vector<ParseFlag> flags) : ParseFlags() { Set(flags); }
-    // Mask + flags
-    ParseFlags(int mask, std::vector<ParseFlag> flags) : ParseFlags(mask)
+    ParseFlags(int mask, const std::vector<ParseFlag> &flags = {}) : _mask(mask)
     {
         Set(flags);
     }
@@ -86,7 +82,6 @@ struct ParseLogMetadata
 {
     int depth;        // Term depth when the line was logged
     ParseFlags flags; // Flags present when the line was logged
-    ;
 };
 
 class ParseLogger
@@ -124,8 +119,7 @@ class ParseLogger
 class LambdaTerm
 {
   public:
-    LambdaTerm(std::span<Token> tokens, int depth, ParseLogger &logger,
-               ParseFlags flags);
+    LambdaTerm(std::span<Token> tokens);
     LambdaTerm(LambdaTerm &&) = default;
     LambdaTerm(const LambdaTerm &) = default;
     LambdaTerm &operator=(LambdaTerm &&) = default;
@@ -136,28 +130,26 @@ class LambdaTerm
     // there must be no dependencies between any of these implementations. For
     // this reason, ::FromTokens is always static.
     static std::optional<LambdaTerm>
-    FromTokens(const std::span<Token> &tokens, int depth, ParseLogger &logger,
-               ParseFlags flags = ParseFlags(0));
-
-    static std::optional<LambdaTerm>
-    FromTokens(const std::span<Token> &tokens, ParseFlags flags = ParseFlags(0))
+    FromTokens(const std::span<Token> &tokens, ParseLogger &logger,
+               ParseFlags flags = ParseFlags(0))
     {
-        int depth = 0;
-        ParseLogger logger{};
-        return FromTokens(tokens, depth, logger, flags);
+        return FromTokens(tokens, 0, logger, flags);
     }
 
     operator std::string() const;
 
     size_t size() const { return _tokens.size(); }
 
-    auto GetLogLines() { return _logger.GetLogLines(); }
+  protected:
+    // Protected because calls to this that aren't from a subclass's
+    // ::FromTokens implementation should not be setting `depth`
+    static std::optional<LambdaTerm>
+    FromTokens(const std::span<Token> &tokens, int depth, ParseLogger &logger,
+               ParseFlags flags = ParseFlags(0));
 
   private:
     std::span<Token> _tokens;
     int _depth;
-    ParseLogger _logger;
-    ParseFlags _flags;
 };
 
 #endif
