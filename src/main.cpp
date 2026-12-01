@@ -11,7 +11,7 @@
 int main(int argc, char **argv)
 {
     // +-----------------------------------------------------------------------+
-    // |                            Parse args                                 |
+    // |                             ARG PARSE                                 |
     // +-----------------------------------------------------------------------+
 
     // Defaults
@@ -89,7 +89,7 @@ int main(int argc, char **argv)
     std::string input(positional_args[0]);
 
     // +-----------------------------------------------------------------------+
-    // |                          Tokenize input                               |
+    // |                           TOKENIZATION                                |
     // +-----------------------------------------------------------------------+
 
     auto tokensMaybe = tokenize(input);
@@ -106,10 +106,18 @@ int main(int argc, char **argv)
     // +-----------------------------------------------------------------------+
 
     ParseFlags flags;
-    flags.Set(MustConsumeAllTokens);
+    if (mustConsumeEntireString)
+    {
+        flags.Set(MustConsumeAllTokens);
+    }
+
     ParseLogger logger;
 
     auto term = LambdaTerm::FromTokens(tokens, logger, flags);
+
+    // +-----------------------------------------------------------------------+
+    // |                              RESULTS                                  |
+    // +-----------------------------------------------------------------------+
 
     if (term.has_value())
     {
@@ -125,6 +133,7 @@ int main(int argc, char **argv)
     else
     {
         std::cout << "Parsing failed. Terrible job\n";
+        return 1;
     }
 
     return 0;
