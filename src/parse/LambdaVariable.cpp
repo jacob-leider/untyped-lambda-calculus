@@ -14,7 +14,7 @@ LambdaVariable::LambdaVariable(std::span<Token> tokens) : LambdaTerm(tokens)
 
 std::optional<LambdaVariable>
 LambdaVariable::FromTokens(const std::span<Token> &tokens, int depth,
-                           ParseLogger &logger, ParseFlags flags)
+                           ParseLogger &logger, Flags flags)
 {
     logger.Log("try variable", {.depth = depth, .flags = flags});
 

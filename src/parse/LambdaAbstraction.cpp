@@ -12,9 +12,9 @@ LambdaAbstraction::LambdaAbstraction(LambdaVariable parameter, LambdaTerm body,
 
 std::optional<LambdaAbstraction>
 LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
-                              ParseLogger &logger, ParseFlags flags)
+                              ParseLogger &logger, Flags flags)
 {
-    ParseFlags sharedFlags;
+    Flags sharedFlags;
 
     logger.Log("try abstraction", {.depth = depth, .flags = flags});
 
@@ -62,7 +62,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
     // |                                  body                                 |
     // +-----------------------------------------------------------------------+
 
-    ParseFlags bodyFlags = sharedFlags;
+    Flags bodyFlags = sharedFlags;
     if (flags.Test(MustConsumeAllTokens))
     {
         bodyFlags.Set(MustConsumeAllTokens);

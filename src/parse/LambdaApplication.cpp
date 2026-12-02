@@ -11,11 +11,11 @@ LambdaApplication::LambdaApplication(LambdaTerm function, LambdaTerm applicand,
 
 std::optional<LambdaApplication>
 LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
-                              ParseLogger &logger, ParseFlags flags)
+                              ParseLogger &logger, Flags flags)
 {
     logger.Log("try application", {.depth = depth, .flags = flags});
 
-    ParseFlags sharedFlags;
+    Flags sharedFlags;
 
     size_t pos = 0;
 

@@ -6,18 +6,18 @@
 
 std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
                                                  ParseLogger &logger,
-                                                 ParseFlags flags)
+                                                 Flags flags)
 {
     return FromTokens(tokens, 0, logger, flags);
 }
 
 std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
                                                  int depth, ParseLogger &logger,
-                                                 ParseFlags flags)
+                                                 Flags flags)
 {
     logger.Log("try term", {.depth = depth, .flags = flags});
 
-    ParseFlags sharedFlags;
+    Flags sharedFlags;
     if (flags.Test(ParseFlag::MustConsumeAllTokens))
     {
         sharedFlags.Set(MustConsumeAllTokens);

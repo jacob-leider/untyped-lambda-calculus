@@ -1,6 +1,7 @@
 #ifndef JL_LAMBDATERM_H
 #define JL_LAMBDATERM_H
 
+#include "../helpers/Flags.h"
 #include "../lex/Token.h"
 #include <optional>
 #include <span>
@@ -26,36 +27,10 @@ enum ParseFlag : uint8_t // whatever shuts clangd up
         << 0, // this will make sense when more values are added
 };
 
-class ParseFlags
-{
-  public:
-    // Default: no flags set
-    ParseFlags();
-    // Copy from int: Note that cast-to-int is not implemented. This is an
-    // intentional design choice to encourage callers to be aware of what they
-    // are constructing.
-    ParseFlags(int mask, const std::vector<ParseFlag> &flags = {});
-    ParseFlags(ParseFlags &&) = default;
-    ParseFlags(const ParseFlags &) = default;
-    ParseFlags &operator=(ParseFlags &&) = default;
-    ParseFlags &operator=(const ParseFlags &) = default;
-    ~ParseFlags() = default;
-
-    bool Test(ParseFlag flag) const;
-    bool AreSet(std::vector<ParseFlag> flags);
-    void Set(ParseFlag flag);
-    void Set(const std::vector<ParseFlag> &flags);
-    void Reset(ParseFlag flag);
-    void Reset(const std::vector<ParseFlag> &flags);
-
-  private:
-    int _mask;
-};
-
 struct ParseLogMetadata
 {
-    int depth;        // Term depth when the line was logged
-    ParseFlags flags; // Flags present when the line was logged
+    int depth;   // Term depth when the line was logged
+    Flags flags; // Flags present when the line was logged
 };
 
 class ParseLogger
@@ -103,9 +78,9 @@ class LambdaTerm
     // LambdaTerm and its derived classes must all implement ::FromTokens, and
     // there must be no dependencies between any of these implementations. For
     // this reason, ::FromTokens is always static.
-    static std::optional<LambdaTerm>
-    FromTokens(const std::span<Token> &tokens, ParseLogger &logger,
-               ParseFlags flags = ParseFlags(0));
+    static std::optional<LambdaTerm> FromTokens(const std::span<Token> &tokens,
+                                                ParseLogger &logger,
+                                                Flags flags = Flags(0));
 
     operator std::string() const;
 
@@ -114,9 +89,9 @@ class LambdaTerm
   protected:
     // Protected because calls to this that aren't from a subclass's
     // ::FromTokens implementation should not be setting `depth`
-    static std::optional<LambdaTerm>
-    FromTokens(const std::span<Token> &tokens, int depth, ParseLogger &logger,
-               ParseFlags flags = ParseFlags(0));
+    static std::optional<LambdaTerm> FromTokens(const std::span<Token> &tokens,
+                                                int depth, ParseLogger &logger,
+                                                Flags flags = Flags(0));
 
   private:
     std::span<Token> _tokens;

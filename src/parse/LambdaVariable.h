@@ -18,7 +18,7 @@ class LambdaVariable : public LambdaTerm
 
     static std::optional<LambdaVariable>
     FromTokens(const std::span<Token> &tokens, int depth, ParseLogger &logger,
-               ParseFlags flags = ParseFlags(0));
+               Flags flags = Flags(0));
 };
 
 #endif // JL_LAMBDACALCULUS_LAMBDAVARIABLE_H
