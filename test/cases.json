@@ -1,0 +1,47 @@
+[
+  {
+    "name": "variable",
+    "input": "x",
+    "flags": {
+      "strict": [],
+      "verbose": []
+    },
+    "expected-valid": true
+  },
+  {
+    "name": "constant function",
+    "input": "λx.y",
+    "flags": {
+      "strict": [],
+      "verbose": []
+    },
+    "expected-valid": true
+  },
+  {
+    "name": "application of variable to variable",
+    "input": "(x y)",
+    "flags": {
+      "strict": [],
+      "verbose": []
+    },
+    "expected-valid": true
+  },
+  {
+    "name": "application of identity function to variable",
+    "input": "(λx.y z)",
+    "flags": {
+      "strict": [],
+      "verbose": []
+    },
+    "expected-valid": true
+  },
+  {
+    "name": "application to variable of application to variable of application to variable of constant function",
+    "input": "((λb.(λc.d e) f) d)",
+    "flags": {
+      "strict": [],
+      "verbose": []
+    },
+    "expected-valid": true
+  }
+]
