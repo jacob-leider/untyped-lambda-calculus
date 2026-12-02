@@ -17,7 +17,7 @@ class LambdaVariable : public LambdaTerm
     ~LambdaVariable() = default;
 
     static std::optional<LambdaVariable>
-    FromTokens(const std::span<Token> &tokens, int depth, ParseLogger &logger,
+    FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
                Flags flags = Flags(0));
 };
 

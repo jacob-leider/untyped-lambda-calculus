@@ -16,7 +16,7 @@ class LambdaApplication : public LambdaTerm
     ~LambdaApplication() = default;
 
     static std::optional<LambdaApplication>
-    FromTokens(const std::span<Token> &tokens, int depth, ParseLogger &logger,
+    FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
                Flags flags = Flags(0));
 
   private:

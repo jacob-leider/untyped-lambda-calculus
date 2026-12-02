@@ -17,7 +17,7 @@ class LambdaAbstraction : public LambdaTerm
     ~LambdaAbstraction() = default;
 
     static std::optional<LambdaAbstraction>
-    FromTokens(const std::span<Token> &tokens, int depth, ParseLogger &logger,
+    FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
                Flags flags = Flags(0));
 
   private:

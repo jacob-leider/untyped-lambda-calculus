@@ -14,21 +14,20 @@ LambdaVariable::LambdaVariable(std::span<Token> tokens) : LambdaTerm(tokens)
 
 std::optional<LambdaVariable>
 LambdaVariable::FromTokens(const std::span<Token> &tokens, int depth,
-                           ParseLogger &logger, Flags flags)
+                           Logger &logger, Flags flags)
 {
-    logger.Log("try variable", {.depth = depth, .flags = flags});
+    logger.Log("var: enter");
 
     if (tokens.empty() || tokens[0].type() != Token::Name)
     {
 
-        logger.Log("expected name", {.depth = depth, .flags = flags});
+        logger.Log("var: failed - expected name");
         return {std::nullopt};
     }
 
     auto term = LambdaVariable(tokens.subspan(0, 1));
 
-    logger.Log("constructed" + std::string(term),
-               {.depth = depth, .flags = flags});
+    logger.Log("var: constructed - " + std::string(term));
 
     return {term};
 }

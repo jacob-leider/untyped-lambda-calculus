@@ -19,7 +19,8 @@ SRCS = src/main.cpp \
 			 src/parse/LambdaApplication.cpp \
 			 src/parse/LambdaTerm.FromTokens.cpp \
 			 src/lex/Lexer.cpp \
-			 src/lex/Token.cpp
+			 src/lex/Token.cpp \
+			 src/helpers/Flags.cpp
 
 OBJS = $(patsubst src/%.cpp,$(BUILD_DIR)/%.o,$(SRCS))
 

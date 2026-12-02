@@ -2,7 +2,8 @@
 static int MAX_ITERS = 1000;
 
 // TODO: Take `verbose` and print the output if true
-std::optional<std::vector<Token>> tokenize(const std::string &input)
+std::optional<std::vector<Token>> tokenize(const std::string &input,
+                                           Flags flags)
 {
     std::vector<Token> tokens;
     size_t pos = 0;
@@ -26,6 +27,11 @@ std::optional<std::vector<Token>> tokenize(const std::string &input)
         }
 
         tokens.push_back(tok.value());
+    }
+
+    if (flags.Test(AppendEndToken))
+    {
+        tokens.push_back(Token::MakeEndToken());
     }
 
     return tokens;

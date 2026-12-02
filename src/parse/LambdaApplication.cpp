@@ -11,9 +11,9 @@ LambdaApplication::LambdaApplication(LambdaTerm function, LambdaTerm applicand,
 
 std::optional<LambdaApplication>
 LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
-                              ParseLogger &logger, Flags flags)
+                              Logger &logger, Flags flags)
 {
-    logger.Log("try application", {.depth = depth, .flags = flags});
+    logger.Log("app: enter");
 
     Flags sharedFlags;
 
@@ -25,7 +25,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
 
     if (pos >= tokens.size() || tokens[pos].type() != Token::LParen)
     {
-        logger.Log("expected \"(\"\n", {.depth = depth, .flags = flags});
+        logger.Log("app: failed - expected \"(\"\n");
         return {std::nullopt};
     }
 
@@ -39,8 +39,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
                                             logger, flags = sharedFlags);
     if (!firstTerm.has_value())
     {
-        logger.Log("first term parse failed\"(\"\n",
-                   {.depth = depth, .flags = flags});
+        logger.Log("app: failed - expected \"(\"\n");
         return {std::nullopt};
     }
 
@@ -52,7 +51,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
 
     if (pos >= tokens.size() || tokens[pos].type() != Token::Space)
     {
-        logger.Log("expected \" \"\n", {.depth = depth, .flags = flags});
+        logger.Log("app: failed - expected \" \" (space)\n");
         return {std::nullopt};
     }
 
@@ -67,8 +66,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
     if (!secondTerm.has_value())
     {
 
-        logger.Log("second term parse failed\n",
-                   {.depth = depth, .flags = flags});
+        logger.Log("app: failed - expected term\n");
         return {std::nullopt};
     }
 
@@ -80,23 +78,16 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
 
     if (pos >= tokens.size() || tokens[pos].type() != Token::RParen)
     {
-        logger.Log("expected \")\"\n", {.depth = depth, .flags = flags});
+        logger.Log("app: failed - expected \")\"\n");
         return {std::nullopt};
     }
 
     pos++;
 
-    if (pos < tokens.size() && flags.Test(ParseFlag::MustConsumeAllTokens))
-    {
-        // Did not consume all tokens.
-        return {std::nullopt};
-    }
-
     const auto term = LambdaApplication(firstTerm.value(), secondTerm.value(),
                                         tokens.subspan(0, pos));
 
-    logger.Log("constructed: " + std::string(term),
-               {.depth = depth, .flags = flags});
+    logger.Log("app: constructed - " + std::string(term));
 
     return {term};
 }

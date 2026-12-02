@@ -1,7 +1,10 @@
+#include "helpers/Flags.h"
 #include "lex/Lexer.h"
 #include <getopt.h>
+#include <iostream>
 #include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 
 #include "parse/LambdaTerm.h"
@@ -90,7 +93,13 @@ int main(int argc, char **argv)
     // |                           TOKENIZATION                                |
     // +-----------------------------------------------------------------------+
 
-    auto tokensMaybe = tokenize(input);
+    Flags lexFlags;
+    if (mustConsumeEntireString)
+    {
+        lexFlags.Set(AppendEndToken);
+    }
+
+    auto tokensMaybe = tokenize(input, lexFlags);
     if (!tokensMaybe.has_value())
     {
         std::cout << "Lexer failure. Fucking idiot\n";
@@ -99,39 +108,60 @@ int main(int argc, char **argv)
 
     const auto &tokens = std::span<Token>(tokensMaybe.value());
 
+    if (verbose)
+    {
+        std::cout << "Lexer output: ";
+        for (const auto &token : tokens)
+        {
+            std::cout << std::string(token) << ' ';
+        }
+        std::cout << '\n';
+    }
+
     // +-----------------------------------------------------------------------+
     // |                              PARSING                                  |
     // +-----------------------------------------------------------------------+
 
-    ParseFlags flags;
+    Flags parseFlags;
     if (mustConsumeEntireString)
     {
-        flags.Set(MustConsumeAllTokens);
+        parseFlags.Set(MustConsumeAllTokens);
     }
 
-    ParseLogger logger;
+    Logger logger;
 
-    auto term = LambdaTerm::FromTokens(tokens, logger, flags);
+    auto term = LambdaTerm::FromTokens(tokens, logger, parseFlags);
 
     // +-----------------------------------------------------------------------+
     // |                              RESULTS                                  |
     // +-----------------------------------------------------------------------+
-
-    if (term.has_value())
+    if (!term.has_value())
     {
-        std::cout << "Parsed successfully!\n";
-        std::cout << "--------------------\n";
+
+        std::cout << "Parsing failed. Terrible job\n";
+        return 1;
+    }
+
+    std::cout << "Parsed successfully!\n";
+    if (verbose)
+    {
+        int tabCount = 0;
+
+        std::cout << "Trace:\n";
         for (const auto &logLine : logger.GetLogLines())
         {
             std::string line = logLine.plainText;
-            auto metadata = logLine.metadata;
-            std::cout << '\t' << line << '\n';
+            std::cout << std::string(2 * tabCount, ' ') << line << '\n';
+
+            if (logLine.plainText.find("enter") != std::string::npos)
+            {
+                tabCount++;
+            }
+            else
+            {
+                tabCount--;
+            }
         }
-    }
-    else
-    {
-        std::cout << "Parsing failed. Terrible job\n";
-        return 1;
     }
 
     return 0;

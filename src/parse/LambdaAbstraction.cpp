@@ -6,17 +6,17 @@
 #include <string>
 LambdaAbstraction::LambdaAbstraction(LambdaVariable parameter, LambdaTerm body,
                                      std::span<Token> tokens)
-    : LambdaTerm(tokens), _parameter(std::move(parameter)), _body(body)
+    : LambdaTerm(tokens), _parameter(parameter), _body(body)
 {
 }
 
 std::optional<LambdaAbstraction>
 LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
-                              ParseLogger &logger, Flags flags)
+                              Logger &logger, Flags flags)
 {
     Flags sharedFlags;
 
-    logger.Log("try abstraction", {.depth = depth, .flags = flags});
+    logger.Log("abs: enter");
 
     size_t pos = 0;
 
@@ -24,9 +24,9 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
     // |                                  'λ'                                  |
     // +-----------------------------------------------------------------------+
 
-    if (pos >= tokens.size() || tokens[pos].type() != Token::Lambda)
+    if (pos >= tokens.size() || tokens[pos].type() != Token::Lam)
     {
-        logger.Log("expected \"λ\"", {.depth = depth, .flags = flags});
+        logger.Log("abs: failed - expected \"λ\"");
         return {std::nullopt};
     }
 
@@ -40,7 +40,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
                                           logger, flags = sharedFlags);
     if (!arg.has_value())
     {
-        logger.Log("variable parse failed", {.depth = depth, .flags = flags});
+        logger.Log("abs: failed - expected variable");
         return {std::nullopt};
     }
 
@@ -52,7 +52,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
 
     if (pos >= tokens.size() || tokens[pos].type() != Token::Dot)
     {
-        logger.Log("expected \".\"", {.depth = depth, .flags = flags});
+        logger.Log("abs: failed - expected \".\" (dot)");
         return {std::nullopt};
     }
 
@@ -72,24 +72,20 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
                                        flags = bodyFlags);
     if (!body.has_value())
     {
-        logger.Log("body term parse failed", {.depth = depth, .flags = flags});
+        logger.Log("abs: failed - expected term");
         return {std::nullopt};
     }
 
     pos += body.value().size();
 
-    if (pos < tokens.size() && flags.Test(MustConsumeAllTokens))
-    {
-        // Did not consume all tokens. Pretty sure parsing the body would catch
-        // this anyway, but may as well be extra careful.
-        return {std::nullopt};
-    }
+    // Note that we do NOT check for a "$" token here because the call to parse
+    // the body should have consumed it already.
 
     // Good.
     auto term =
         LambdaAbstraction(arg.value(), body.value(), tokens.subspan(0, pos));
 
-    logger.Log("constructed", {.depth = depth, .flags = flags});
+    logger.Log("abs: constructed - " + std::string(term));
 
     return {term};
 }

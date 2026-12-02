@@ -2,20 +2,23 @@
 #include "LambdaAbstraction.h"
 #include "LambdaApplication.h"
 #include "LambdaVariable.h"
+#include <cstddef>
 #include <optional>
+#include <string>
 
 std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
-                                                 ParseLogger &logger,
-                                                 Flags flags)
+                                                 Logger &logger, Flags flags)
 {
     return FromTokens(tokens, 0, logger, flags);
 }
 
 std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
-                                                 int depth, ParseLogger &logger,
+                                                 int depth, Logger &logger,
                                                  Flags flags)
 {
-    logger.Log("try term", {.depth = depth, .flags = flags});
+    size_t pos = 0;
+
+    logger.Log("ter: enter");
 
     Flags sharedFlags;
     if (flags.Test(ParseFlag::MustConsumeAllTokens))
@@ -29,8 +32,7 @@ std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
                                           logger, flags = sharedFlags);
     if (var.has_value())
     {
-        logger.Log("constructed" + std::string(var.value()),
-                   {.depth = depth, .flags = flags});
+        logger.Log("ter: constructed - " + std::string(var.value()));
         return var;
     }
 
@@ -40,8 +42,7 @@ std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
                                              flags = sharedFlags);
     if (abs.has_value())
     {
-        logger.Log("constructed" + std::string(abs.value()),
-                   {.depth = depth, .flags = flags});
+        logger.Log("ter: constructed - " + std::string(abs.value()));
         return abs;
     }
 
@@ -51,12 +52,19 @@ std::optional<LambdaTerm> LambdaTerm::FromTokens(const std::span<Token> &tokens,
                                              flags = sharedFlags);
     if (app.has_value())
     {
-        logger.Log("constructed" + std::string(app.value()),
-                   {.depth = depth, .flags = flags});
+        logger.Log("ter: constructed - " + std::string(app.value()));
         return app;
     }
 
-    logger.Log("failed" + std::string(app.value()),
-               {.depth = depth, .flags = flags});
+    if (flags.Test(MustConsumeAllTokens) &&
+        (pos >= tokens.size() || tokens[pos].type() != Token::End))
+    {
+        logger.Log("ter: failed - expected end");
+        return {std::nullopt};
+    }
+
+    pos++;
+
+    logger.Log("ter: failed - no match" + std::string(app.value()));
     return {std::nullopt};
 }

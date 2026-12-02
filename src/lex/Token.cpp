@@ -18,9 +18,9 @@ static const std::string patt =
 
 Token::Token(const std::string &raw) : _raw(raw)
 {
-    if (raw.starts_with("λ"))
+    if (raw.starts_with("λ")) // 16 bits :/
     {
-        _type = Lambda;
+        _type = Lam;
         return;
     }
 
@@ -50,6 +50,12 @@ Token::Token(const std::string &raw) : _raw(raw)
 
     // Must be a name.
     _type = Name;
+}
+
+Token::Token() : _raw("$")
+{
+    // Should ONLY be acessible by ::MakeEndToken
+    _type = End;
 }
 
 std::optional<Token> Token::Consume(const std::string &str, size_t &pos)

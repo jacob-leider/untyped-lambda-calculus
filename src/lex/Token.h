@@ -16,12 +16,13 @@ class Token
 
     enum Type
     {
-        Name,
-        LParen,
-        RParen,
-        Lambda,
-        Dot,
-        Space,
+        Name,   // Variable name (e.g. "x")
+        LParen, // "("
+        RParen, // ")"
+        Lam,    // "λ"
+        Dot,    // "."
+        Space,  // " "
+        End,    // End of sequence
     };
 
     static std::optional<Token> Consume(const std::string &str, size_t &pos);
@@ -30,8 +31,11 @@ class Token
 
     operator std::string() const { return _raw; }
 
+    static Token MakeEndToken() { return {}; }
+
   protected:
     Token(const std::string &raw);
+    Token();
 
   private:
     std::string _raw;

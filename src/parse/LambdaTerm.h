@@ -2,6 +2,7 @@
 #define JL_LAMBDATERM_H
 
 #include "../helpers/Flags.h"
+#include "../helpers/Logger.h"
 #include "../lex/Token.h"
 #include <optional>
 #include <span>
@@ -27,44 +28,6 @@ enum ParseFlag : uint8_t // whatever shuts clangd up
         << 0, // this will make sense when more values are added
 };
 
-struct ParseLogMetadata
-{
-    int depth;   // Term depth when the line was logged
-    Flags flags; // Flags present when the line was logged
-};
-
-class ParseLogger
-{
-  public:
-    ParseLogger() = default;
-    ParseLogger(ParseLogger &&) = default;
-    ParseLogger(const ParseLogger &) = default;
-    ParseLogger &operator=(ParseLogger &&) = default;
-    ParseLogger &operator=(const ParseLogger &) = default;
-    ~ParseLogger() = default;
-
-    struct LogLine
-    {
-        std::string plainText;
-        ParseLogMetadata metadata;
-    };
-
-    void Log(std::string line, ParseLogMetadata metadata)
-    {
-        Log({
-            .plainText = std::move(line),
-            .metadata = metadata,
-        });
-    }
-
-    void Log(const LogLine &logLine) { _lines.push_back(logLine); }
-
-    const std::vector<LogLine> &GetLogLines() const { return _lines; }
-
-  private:
-    std::vector<LogLine> _lines;
-};
-
 class LambdaTerm
 {
   public:
@@ -79,7 +42,7 @@ class LambdaTerm
     // there must be no dependencies between any of these implementations. For
     // this reason, ::FromTokens is always static.
     static std::optional<LambdaTerm> FromTokens(const std::span<Token> &tokens,
-                                                ParseLogger &logger,
+                                                Logger &logger,
                                                 Flags flags = Flags(0));
 
     operator std::string() const;
@@ -90,10 +53,14 @@ class LambdaTerm
     // Protected because calls to this that aren't from a subclass's
     // ::FromTokens implementation should not be setting `depth`
     static std::optional<LambdaTerm> FromTokens(const std::span<Token> &tokens,
-                                                int depth, ParseLogger &logger,
+                                                int depth, Logger &logger,
                                                 Flags flags = Flags(0));
 
   private:
+    // TODO: Add a `MakeLogLine` function that serializes a log line and its
+    // metadata. Only issue is we have to figure out how to deserialize it later
+    // since we probably won't know which LambdaTerm subclass created it.
+
     std::span<Token> _tokens;
     int _depth;
 };
