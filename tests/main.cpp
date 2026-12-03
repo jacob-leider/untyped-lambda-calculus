@@ -6,7 +6,9 @@
 #include <getopt.h>
 #include <iostream>
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <ostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -102,6 +104,40 @@ int runCase(int caseId, auto cases)
     return 0;
 }
 
+std::optional<std::vector<int>>
+getCasesToRunFromPositionalArgs(const std::vector<std::string> &positional_args,
+                                int numCasesAvailable)
+{
+    std::vector<int> casesToRun;
+    if (positional_args.empty())
+    {
+        // Default to all cases
+        for (int index = 0; index < numCasesAvailable; index++)
+        {
+            casesToRun.push_back(index);
+        }
+    }
+    else
+    {
+        for (const std::string &arg : positional_args)
+        {
+            try
+            {
+                int index = std::stoi(arg);
+                casesToRun.push_back(index);
+            }
+            catch (std::invalid_argument e)
+            {
+                std::cout << "Invalid argument \"" << arg
+                          << "\": must be a positive integer\n";
+                return {std::nullopt};
+            }
+        }
+    }
+
+    return casesToRun;
+}
+
 int main(int argc, char **argv)
 {
     // +-----------------------------------------------------------------------+
@@ -110,28 +146,13 @@ int main(int argc, char **argv)
 
     // Defaults
     bool verbose = false;
-    int port = 8080;
-    bool runAllCases = false;
 
-    if (argc < 2)
-    {
-        // Expects one input: a string
-        std::cout << "Usage: ./main <expr>\n";
-        return 1;
-    }
-
-    const std::array<option, 3> long_opts = {
+    const std::array<option, 2> long_opts = {
         option{
             .name = "verbose",
             .has_arg = no_argument,
             .flag = nullptr,
             .val = 'v',
-        },
-        option{
-            .name = "port",
-            .has_arg = required_argument,
-            .flag = nullptr,
-            .val = 'p',
         },
         {
             .name = nullptr,
@@ -142,7 +163,7 @@ int main(int argc, char **argv)
     };
 
     int opt;
-    while ((opt = getopt_long(argc, argv, "vp:", long_opts.data(), nullptr)) !=
+    while ((opt = getopt_long(argc, argv, "v", long_opts.data(), nullptr)) !=
            -1)
     {
         switch (opt)
@@ -150,9 +171,6 @@ int main(int argc, char **argv)
         case 'v':
             verbose = true;
             break;
-        case 'p':
-            port = std::stoi(optarg);
-            break; // optarg holds the value
         default:
             return 1; // Prints automatic error message
         }
@@ -165,25 +183,47 @@ int main(int argc, char **argv)
         positional_args.emplace_back(argv[i]);
     }
 
-    std::cout << std::filesystem::current_path() << '\n';
+    if (verbose)
+    {
+        std::cout << "- Test cases live in " << std::filesystem::current_path()
+                  << '\n';
+    }
 
     auto casesFileStream = std::ifstream("./tests/cases.json");
     nlohmann::json cases = nlohmann::json::parse(casesFileStream);
 
-    std::vector<int> casesToRun;
+    // TODO:
+    auto casesToRun =
+        getCasesToRunFromPositionalArgs(positional_args, cases.size());
 
-    if (!positional_args.empty())
+    if (!casesToRun.has_value())
     {
-        // Requires a positional arg unless we allow "--file/-f" in the future
-        for (int i = 0; i < cases.size(); i++)
-        {
-            casesToRun.push_back(i);
-        }
+        // getCasesToRunFromPositionalArgs already printed an error message
+        return 1;
     }
 
-    // TODO:
+    if (verbose)
+    {
+        std::cout << "- Selected test cases:";
+        bool first = true;
+        for (int caseId : casesToRun.value())
+        {
+            if (first)
+            {
+                // Do first-iteration stuff here
+                std::cout << ' ' << caseId;
+                first = false;
+            }
+            else
+            {
+                std::cout << ", " << caseId;
+                // Do non-first iteration stuff here
+            }
+        }
+        std::cout << '\n';
+    }
 
-    for (int caseId : casesToRun)
+    for (int caseId : casesToRun.value())
     {
         if (runCase(caseId, cases) != 0)
         {
