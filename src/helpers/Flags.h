@@ -2,6 +2,7 @@
 #define JL_LAMBDACALCULUS_FLAGS_H
 
 #include <vector>
+
 class Flags
 {
   public:
