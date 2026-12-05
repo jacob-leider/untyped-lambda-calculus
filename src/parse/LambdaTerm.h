@@ -73,9 +73,12 @@ class LambdaTerm : public Term
         _value;
 
   protected:
-    LambdaTerm(std::span<Token> tokens, std::unique_ptr<LambdaVariable> var)
-        : LambdaTerm(tokens)
+    LambdaTerm(std::span<Token> tokens,
+               std::variant<std::unique_ptr<LambdaVariable>,
+                            std::unique_ptr<LambdaAbstraction>,
+                            std::unique_ptr<LambdaApplication>>
+                   value)
+        : Term(tokens), _value(std::move(value))
     {
-        _value = std::move(var);
     }
 };

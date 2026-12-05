@@ -27,9 +27,9 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
     // |                                  'λ'                                  |
     // +-----------------------------------------------------------------------+
 
-    if (pos >= tokens.size() || tokens[pos].type() != Token::Lam)
+    if (pos >= tokens.size() || tokens[pos].type() != "lambda")
     {
-        logger.Log("abs: failed - expected \"λ\"");
+        logger.Log(MakeFailureLog("lambda", tokens, pos));
         return {std::nullopt};
     }
 
@@ -43,7 +43,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
                                           logger, flags = sharedFlags);
     if (!arg.has_value())
     {
-        logger.Log("abs: failed - expected variable");
+        logger.Log(MakeFailureLog("variable", tokens, pos));
         return {std::nullopt};
     }
 
@@ -53,9 +53,9 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
     // |                                  '.'                                  |
     // +-----------------------------------------------------------------------+
 
-    if (pos >= tokens.size() || tokens[pos].type() != Token::Dot)
+    if (pos >= tokens.size() || tokens[pos].type() != "dot")
     {
-        logger.Log("abs: failed - expected \".\" (dot)");
+        logger.Log(MakeFailureLog("dot", tokens, pos));
         return {std::nullopt};
     }
 
@@ -75,7 +75,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
                                        flags = bodyFlags);
     if (!body.has_value())
     {
-        logger.Log("abs: failed - expected term");
+        logger.Log(MakeFailureLog("term", tokens, pos));
         return {std::nullopt};
     }
 

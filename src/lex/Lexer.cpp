@@ -1,32 +1,74 @@
 #include "Lexer.h"
-static int MAX_ITERS = 1000;
+#include <iostream>
+#include <optional>
+#include <regex>
+#include <string>
+#include <vector>
 
-// TODO: Take `verbose` and print the output if true
-std::optional<std::vector<Token>> tokenize(const std::string &input,
-                                           Flags flags)
+Lexer::Lexer(const std::vector<TokenInfo> &tokenSpecs)
+{
+    _tokenSpecs.reserve(tokenSpecs.size());
+    for (const auto &tokenInfo : tokenSpecs)
+    {
+        auto compiledRegex = std::regex(tokenInfo.pattern);
+        _tokenSpecs.emplace_back(tokenInfo, compiledRegex);
+    }
+}
+
+std::optional<std::vector<Token>> Lexer::Tokenize(const std::string &input,
+                                                  Flags flags)
 {
     std::vector<Token> tokens;
     size_t pos = 0;
-    int iters = 0;
     while (pos < input.size())
     {
-        iters++;
-        if (iters > MAX_ITERS)
+        static auto flags = std::regex_constants::match_continuous;
+        std::smatch match;
+
+        size_t index = 0;
+        for (const auto &info : _tokenSpecs)
         {
-            std::cout << "Hit iteration limit\n";
-            return {std::nullopt};
+            if (std::regex_search(input.cbegin() + static_cast<long>(pos),
+                                  input.cend(), match, info.compiledRegex,
+                                  flags))
+            {
+                // Accept first match
+                break;
+            }
+
+            index++;
         }
 
-        auto tok = Token::Consume(input, pos);
-        if (!tok.has_value())
+        // If we didn't match anything, we've failed.
+        if (_tokenSpecs.size() <= index)
         {
-            // TODO: Point to the position in the error output
             std::cout << "Unexpected character sequence '" << input[0]
                       << "...' at position " << pos << '\n';
+            // TODO: Point to the position in the error output
             return {std::nullopt};
         }
 
-        tokens.push_back(tok.value());
+        auto matchRaw = match.str(0);
+        auto matchedSize = matchRaw.size();
+
+        if (matchedSize == 0)
+        {
+            // TODO: Point to the position in the error output
+            std::cout << "Matched an empty string. Patterns cannot match empty "
+                         "strings to ensure lexing will terminate.";
+            std::cout << "- Name: " << _tokenSpecs[index].info.name << '\n';
+            std::cout << "- Pattern: " << _tokenSpecs[index].info.pattern
+                      << '\n';
+            return {std::nullopt};
+        }
+
+        // We didn't fail. Construct a token.
+        auto tok = Token(_tokenSpecs[index].info.name, match.str(0));
+
+        tokens.push_back(tok);
+
+        // Advance.
+        pos += matchedSize;
     }
 
     if (flags.Test(AppendEndToken))

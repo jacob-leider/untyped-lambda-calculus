@@ -10,6 +10,36 @@
 
 #include "parse/LambdaTerm.h"
 
+auto untypedLambdaCalculusTokenSpec()
+{
+    return std::vector<TokenInfo>{
+        {
+            .pattern = "[a-z]+",
+            .name = "var",
+        },
+        {
+            .pattern = "λ",
+            .name = "lambda",
+        },
+        {
+            .pattern = "\\.",
+            .name = "dot",
+        },
+        {
+            .pattern = "\\(",
+            .name = "lparen",
+        },
+        {
+            .pattern = "\\)",
+            .name = "rparen",
+        },
+        {
+            .pattern = " ",
+            .name = "space",
+        },
+    };
+}
+
 int main(int argc, char **argv)
 {
     // +-----------------------------------------------------------------------+
@@ -102,7 +132,10 @@ int main(int argc, char **argv)
         lexFlags.Set(AppendEndToken);
     }
 
-    auto tokensMaybe = tokenize(input, lexFlags);
+    Lexer lexer(untypedLambdaCalculusTokenSpec());
+
+    auto tokensMaybe = lexer.Tokenize(input, lexFlags);
+
     if (!tokensMaybe.has_value())
     {
         std::cout << "Lexer error. Fucking idiot.\n";

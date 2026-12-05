@@ -24,9 +24,9 @@ SRCS = src/parse/Term.cpp \
 			 src/lex/Token.cpp \
 			 src/helpers/Flags.cpp
 
-MAIN_OBJS = $(patsubst src/%.cpp,$(BUILD_DIR)/main_objs/%.o,$(MAIN_SRCS))
-TEST_OBJS = $(patsubst src/%.cpp,$(BUILD_DIR)/test_objs/%.o,$(TEST_SRCS))
-OBJS = $(patsubst src/%.cpp,$(BUILD_DIR)/shared_objs/%.o,$(SRCS))
+MAIN_OBJS = $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(MAIN_SRCS))
+TEST_OBJS = $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(TEST_SRCS))
+OBJS = $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(SRCS))
 
 all: main test
 
@@ -36,15 +36,7 @@ main: $(OBJS) $(MAIN_OBJS)
 test: $(OBJS) $(TEST_OBJS)
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
-build/shared_objs/%.o: src/%.cpp
-	@mkdir -p $$(dirname $@); # Since we may end up nesting directories in `build`
-	$(CXX) $(CXXFLAGS) -c $< -o $@
-
-build/main_objs/%.o: src/%.cpp
-	@mkdir -p $$(dirname $@); # Since we may end up nesting directories in `build`
-	$(CXX) $(CXXFLAGS) -c $< -o $@
-
-build/test_objs/%.o: src/%.cpp
+build/%.o: %.cpp
 	@mkdir -p $$(dirname $@); # Since we may end up nesting directories in `build`
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 

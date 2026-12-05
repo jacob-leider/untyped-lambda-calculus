@@ -2,6 +2,8 @@
 #include "LambdaAbstraction.h"
 #include "LambdaApplication.h"
 #include "LambdaVariable.h"
+#include <cstddef>
+#include <getopt.h>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -14,6 +16,21 @@ LambdaTerm::FromTokens(const std::span<Token> &tokens, Logger &logger,
                        Flags flags)
 {
     return FromTokens(tokens, 0, logger, flags);
+}
+
+static std::optional<std::unique_ptr<LambdaTerm>>
+checkForEndAndReturn(LambdaTerm term, const std::span<Token> &tokens,
+                     Logger &logger, Flags flags)
+{
+    if (flags.Test(MustConsumeAllTokens) &&
+        (!tokens.empty() && !tokens[0].IsEnd()))
+    {
+        logger.Log("ter: failed - expected end, encountered " +
+                   (!tokens.empty() ? tokens[0].type() : "<EOF>"));
+        return {std::nullopt};
+    }
+
+    return std::make_unique<LambdaTerm>(std::move(term));
 }
 
 std::optional<std::unique_ptr<LambdaTerm>>
@@ -37,7 +54,14 @@ LambdaTerm::FromTokens(const std::span<Token> &tokens, int depth,
     if (var.has_value())
     {
         logger.Log("ter: constructed - " + std::string((*var.value())));
-        return {std::make_unique<LambdaTerm>(tokens)};
+
+        pos += var.value()->size();
+        auto usedToks = tokens.subspan(0, pos);
+        auto remainingToks = tokens.subspan(pos);
+
+        return checkForEndAndReturn(
+            LambdaTerm(usedToks, std::move(var.value())), remainingToks, logger,
+            flags);
     }
 
     // Try as absraction
@@ -47,9 +71,14 @@ LambdaTerm::FromTokens(const std::span<Token> &tokens, int depth,
     if (abs.has_value())
     {
         logger.Log("ter: constructed - " + std::string(*abs.value()));
-        LambdaTerm term(tokens);
-        term._value = std::move(abs.value());
-        return std::make_unique<LambdaTerm>(std::move(term));
+
+        pos += abs.value()->size();
+        auto usedToks = tokens.subspan(0, pos);
+        auto remainingToks = tokens.subspan(pos);
+
+        return checkForEndAndReturn(
+            LambdaTerm(usedToks, std::move(abs.value())), remainingToks, logger,
+            flags);
     }
 
     // Try as application
@@ -59,19 +88,15 @@ LambdaTerm::FromTokens(const std::span<Token> &tokens, int depth,
     if (app.has_value())
     {
         logger.Log("ter: constructed - " + std::string(*app.value()));
-        LambdaTerm term(tokens);
-        term._value = std::move(app.value());
-        return std::make_unique<LambdaTerm>(std::move(term));
-    }
 
-    if (flags.Test(MustConsumeAllTokens) &&
-        (pos >= tokens.size() || tokens[pos].type() != Token::End))
-    {
-        logger.Log("ter: failed - expected end");
-        return {std::nullopt};
-    }
+        pos += app.value()->size();
+        auto usedToks = tokens.subspan(0, pos);
+        auto remainingToks = tokens.subspan(pos);
 
-    pos++;
+        return checkForEndAndReturn(
+            LambdaTerm(usedToks, std::move(app.value())), remainingToks, logger,
+            flags);
+    }
 
     logger.Log("ter: failed - no match");
 

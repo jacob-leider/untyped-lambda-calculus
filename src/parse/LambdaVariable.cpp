@@ -18,14 +18,15 @@ LambdaVariable::FromTokens(const std::span<Token> &tokens, int depth,
 {
     logger.Log("var: enter");
 
-    if (tokens.empty() || tokens[0].type() != Token::Name)
-    {
+    size_t pos = 0;
 
-        logger.Log("var: failed - expected name");
+    if (tokens.empty() || tokens[pos].type() != "var")
+    {
+        logger.Log(MakeFailureLog("var", tokens, pos));
         return {std::nullopt};
     }
 
-    auto term = LambdaVariable(tokens.subspan(0, 1));
+    auto term = LambdaVariable(tokens.subspan(pos, 1));
 
     logger.Log("var: constructed - " + std::string(term));
 

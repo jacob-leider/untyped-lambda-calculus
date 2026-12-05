@@ -18,5 +18,11 @@ class Term
     size_t size();
 
   protected:
+    // TODO: Make a few more of these, (e.g. MakeConstructionLog,
+    // MakeNoneMatchedLog).
+    static std::string MakeFailureLog(std::string expected,
+                                      std::optional<Token> encountered);
+    static std::string MakeFailureLog(std::string expected,
+                                      std::span<Token> tokens, size_t pos);
     std::span<Token> _tokens;
 };

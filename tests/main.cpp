@@ -12,6 +12,36 @@
 #include <string>
 #include <vector>
 
+auto untypedLambdaCalculusTokenSpec()
+{
+    return std::vector<TokenInfo>{
+        {
+            .pattern = "[a-z]+",
+            .name = "var",
+        },
+        {
+            .pattern = "λ",
+            .name = "lambda",
+        },
+        {
+            .pattern = "\\.",
+            .name = "dot",
+        },
+        {
+            .pattern = "\\(",
+            .name = "lparen",
+        },
+        {
+            .pattern = "\\)",
+            .name = "rparen",
+        },
+        {
+            .pattern = " ",
+            .name = "space",
+        },
+    };
+}
+
 int runCase(int caseId, auto cases)
 {
     std::cout << "Case " << caseId << '\n';
@@ -36,7 +66,10 @@ int runCase(int caseId, auto cases)
         lexFlags.Set(AppendEndToken);
     }
 
-    auto tokensMaybe = tokenize(input, lexFlags);
+    // TODO: This should be a parameter to `runCase`.
+    Lexer lexer(untypedLambdaCalculusTokenSpec());
+
+    auto tokensMaybe = lexer.Tokenize(input, lexFlags);
     if (!tokensMaybe.has_value())
     {
         std::cout << "Lexer failure. Fucking idiot\n";

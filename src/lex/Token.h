@@ -1,9 +1,9 @@
+#pragma once
+
 #include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
-#ifndef JL_LAMBDACALCULUS_TOKEN_H
-#define JL_LAMBDACALCULUS_TOKEN_H
 
 class Token
 {
@@ -14,32 +14,26 @@ class Token
     Token &operator=(const Token &) = default;
     ~Token() = default;
 
-    enum Type
-    {
-        Name,   // Variable name (e.g. "x")
-        LParen, // "("
-        RParen, // ")"
-        Lam,    // "λ"
-        Dot,    // "."
-        Space,  // " "
-        End,    // End of sequence
-    };
+    const std::string &type() const;
 
-    static std::optional<Token> Consume(const std::string &str, size_t &pos);
+    const std::string &raw() const;
 
-    Type type() const { return _type; }
+    operator std::string() const;
 
-    operator std::string() const { return _raw; }
+    static Token MakeEndToken();
 
-    static Token MakeEndToken() { return {}; }
+    bool IsEnd();
 
   protected:
-    Token(const std::string &raw);
+    friend class Lexer; // Needs to be able to construct tokens as it pleases.
+    Token(const std::string &tokenType, const std::string &raw);
     Token();
 
   private:
     std::string _raw;
-    Type _type;
-};
+    std::string _type;
 
-#endif // JL_LAMBDACALCULUS_TOKEN_H
+    // TODO: Track the position in the input string as well. This could either
+    // go in a "TokenMetadata" object held by the lexer, or simpy be a field in
+    // this class.
+};

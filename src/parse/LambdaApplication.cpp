@@ -3,6 +3,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <utility>
 
 LambdaApplication::LambdaApplication(std::unique_ptr<LambdaTerm> function,
@@ -27,9 +28,9 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
     // |                                  '('                                  |
     // +-----------------------------------------------------------------------+
 
-    if (pos >= tokens.size() || tokens[pos].type() != Token::LParen)
+    if (pos >= tokens.size() || tokens[pos].type() != "lparen")
     {
-        logger.Log("app: failed - expected \"(\"\n");
+        logger.Log(MakeFailureLog("lparen", tokens, pos));
         return {std::nullopt};
     }
 
@@ -43,20 +44,19 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
                                             logger, flags = sharedFlags);
     if (!firstTerm.has_value())
     {
-        logger.Log("app: failed - expected \"(\"\n");
+        logger.Log(MakeFailureLog("term", tokens[pos]));
         return {std::nullopt};
     }
 
-    firstTerm.value()->size();
-    // pos += firstTerm.value().size();
+    pos += firstTerm.value()->size();
 
     // +-----------------------------------------------------------------------+
-    // |                                 space |
+    // |                                 space                                 |
     // +-----------------------------------------------------------------------+
 
-    if (pos >= tokens.size() || tokens[pos].type() != Token::Space)
+    if (pos >= tokens.size() || tokens[pos].type() != "space")
     {
-        logger.Log("app: failed - expected \" \" (space)\n");
+        logger.Log(MakeFailureLog("space", tokens, pos));
         return {std::nullopt};
     }
 
@@ -71,7 +71,8 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
     if (!secondTerm.has_value())
     {
 
-        logger.Log("app: failed - expected term\n");
+        logger.Log("app: failed - expected term, encountered " +
+                   (pos < tokens.size() ? tokens[pos].type() : "<EOF>"));
         return {std::nullopt};
     }
 
@@ -81,9 +82,9 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
     // |                                  ')'                                  |
     // +-----------------------------------------------------------------------+
 
-    if (pos >= tokens.size() || tokens[pos].type() != Token::RParen)
+    if (pos >= tokens.size() || tokens[pos].type() != "rparen")
     {
-        logger.Log("app: failed - expected \")\"\n");
+        logger.Log(MakeFailureLog("rparen", tokens, pos));
         return {std::nullopt};
     }
 
