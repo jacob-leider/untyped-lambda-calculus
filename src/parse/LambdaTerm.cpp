@@ -33,6 +33,22 @@ checkForEndAndReturn(LambdaTerm term, const std::span<Token> &tokens,
     return std::make_unique<LambdaTerm>(std::move(term));
 }
 
+// TODO: Abstract away a single parse step
+//
+// A parse step consists of:
+//
+// 1. checking whether there are enough tokens to parse the next subterm
+// 2. attempting to parse the subterm
+// 3. advancing `pos` if the parse succeeded
+// 4. returning failure if the parse failed
+//
+// We may or may not want to keep the subterm, and a subterm may or may not
+// have a MakeTokens implementation (and class representation). If no MakeTokens
+// implementation exists, it is assumed that we don't want to keep the
+// subterm.
+//
+// Subterms are collected in the last phase of parsing for a given term.
+
 std::optional<std::unique_ptr<LambdaTerm>>
 LambdaTerm::FromTokens(const std::span<Token> &tokens, int depth,
                        Logger &logger, Flags flags)

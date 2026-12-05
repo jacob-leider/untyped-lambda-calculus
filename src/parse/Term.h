@@ -3,6 +3,16 @@
 #include "../lex/Token.h"
 #include <span>
 
+/// Base parse term class.
+///
+/// This should theoretically be an abstract class (hence
+/// the virtual destructor) as there is really never a reason to instantiate it,
+/// but I haven't found any instance method that could be purely virtual yet.
+///
+/// The overall goal here is to move this framework towards being a parser
+/// generator, saving different stages along the way so the framework supports a
+/// range of levels of automation for creating parsers.
+
 class Term
 {
   public:
@@ -11,7 +21,7 @@ class Term
     Term(const Term &) = default;
     Term &operator=(Term &&) = default;
     Term &operator=(const Term &) = default;
-    ~Term() = default;
+    virtual ~Term() = default;
 
     operator std::string() const;
 
