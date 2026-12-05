@@ -1,8 +1,10 @@
 #include "helpers/Flags.h"
 #include "lex/Lexer.h"
+#include <cstddef>
 #include <getopt.h>
 #include <iostream>
 #include <optional>
+#include <ostream>
 #include <string>
 #include <vector>
 
@@ -13,6 +15,8 @@ int main(int argc, char **argv)
     // +-----------------------------------------------------------------------+
     // |                             ARG PARSE                                 |
     // +-----------------------------------------------------------------------+
+
+    std::cout << "Let's do this." << std::endl;
 
     // Defaults
     bool verbose = false;
@@ -101,7 +105,7 @@ int main(int argc, char **argv)
     auto tokensMaybe = tokenize(input, lexFlags);
     if (!tokensMaybe.has_value())
     {
-        std::cout << "Lexer failure. Fucking idiot\n";
+        std::cout << "Lexer error. Fucking idiot.\n";
         return 1;
     }
 
@@ -109,10 +113,10 @@ int main(int argc, char **argv)
 
     if (verbose)
     {
-        std::cout << "Lexer output: ";
+        std::cout << "Lexer output:\n";
         for (const auto &token : tokens)
         {
-            std::cout << std::string(token) << ' ';
+            std::cout << std::string(token) << '\n';
         }
         std::cout << '\n';
     }
@@ -139,31 +143,46 @@ int main(int argc, char **argv)
     if (!term.has_value())
     {
         rc = 1;
-        std::cout << "Parsing failed. Terrible job\n";
+        std::cout << "Awful news: Syntactically invalid term.\n";
     }
     else
     {
         rc = 0;
-        std::cout << "Parsed successfully!\n";
+        std::cout << "Excellent news: Syntactically valid term.\n";
     }
 
     if (verbose)
     {
-        int tabCount = 0;
+        int relcallStackDepth = 0;
 
         std::cout << "Trace:\n";
         for (const auto &logLine : logger.GetLogLines())
         {
-            std::string line = logLine.plainText;
-            std::cout << std::string(2 * tabCount, ' ') << line << '\n';
+            std::cout << std::string(static_cast<size_t>(2 * relcallStackDepth),
+                                     ' ')
+                      << logLine.plainText << '\n';
 
+            // As of now, we follow an unenforced rule where we only log twice
+            // per function: Once upon entry and once before exit. Thus, we
+            // may determine from the log whether we are stepping into, or
+            // stepping out of a function, and thereby keep track of the
+            // relative call stack depth.
+            //
+            //     TODO: Cast off this terrible convention and log the damned
+            //     depth as god intended. Better yet, have the logger increment
+            //     on entry and decrement on exit automatically. Not sure how to
+            //     do that. Get on it, future self.
+            //
+            //     TODO: In the mean time, at least stop matching "enter" to
+            //     determine entry. That is jank as hell.
+            //
             if (logLine.plainText.find("enter") != std::string::npos)
             {
-                tabCount++;
+                relcallStackDepth++;
             }
             else
             {
-                tabCount--;
+                relcallStackDepth--;
             }
         }
     }
