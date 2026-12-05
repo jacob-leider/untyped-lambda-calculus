@@ -1,27 +1,31 @@
-#ifndef JL_LAMBDACALCULUS_LAMBDAAPPLICATION_H
-#define JL_LAMBDACALCULUS_LAMBDAAPPLICATION_H
+#pragma once
 
+#include "../helpers/Flags.h"
+#include "../helpers/Logger.h"
 #include "../lex/Token.h"
 #include "LambdaTerm.h"
+#include "Term.h"
+#include <memory>
 
-class LambdaApplication : public LambdaTerm
+class LambdaTerm;
+
+class LambdaApplication : public Term
 {
   public:
-    LambdaApplication(LambdaTerm function, LambdaTerm applicand,
+    LambdaApplication(std::unique_ptr<LambdaTerm> function,
+                      std::unique_ptr<LambdaTerm> applicand,
                       std::span<Token> tokens);
     LambdaApplication(LambdaApplication &&) = default;
-    LambdaApplication(const LambdaApplication &) = default;
+    LambdaApplication(const LambdaApplication &) = delete;
     LambdaApplication &operator=(LambdaApplication &&) = default;
-    LambdaApplication &operator=(const LambdaApplication &) = default;
+    LambdaApplication &operator=(const LambdaApplication &) = delete;
     ~LambdaApplication() = default;
 
-    static std::optional<LambdaApplication>
+    static std::optional<std::unique_ptr<LambdaApplication>>
     FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
                Flags flags = Flags(0));
 
   private:
-    LambdaTerm _function;
-    LambdaTerm _applicand;
+    std::unique_ptr<LambdaTerm> _function;
+    std::unique_ptr<LambdaTerm> _applicand;
 };
-
-#endif // JL_LAMBDACALCULUS_LAMBDAAPPLICATION_H

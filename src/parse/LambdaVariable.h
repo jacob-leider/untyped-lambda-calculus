@@ -1,12 +1,14 @@
-#ifndef JL_LAMBDACALCULUS_LAMBDAVARIABLE_H
-#define JL_LAMBDACALCULUS_LAMBDAVARIABLE_H
+#pragma once
 
+#include "../helpers/Flags.h"
+#include "../helpers/Logger.h"
 #include "../lex/Token.h"
-#include "LambdaTerm.h"
+#include "Term.h"
+#include <memory>
 #include <optional>
 #include <vector>
 
-class LambdaVariable : public LambdaTerm
+class LambdaVariable : public Term
 {
   public:
     LambdaVariable(std::span<Token> tokens);
@@ -16,9 +18,7 @@ class LambdaVariable : public LambdaTerm
     LambdaVariable &operator=(const LambdaVariable &) = default;
     ~LambdaVariable() = default;
 
-    static std::optional<LambdaVariable>
+    static std::optional<std::unique_ptr<LambdaVariable>>
     FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
                Flags flags = Flags(0));
 };
-
-#endif // JL_LAMBDACALCULUS_LAMBDAVARIABLE_H

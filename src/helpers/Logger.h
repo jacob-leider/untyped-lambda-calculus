@@ -1,4 +1,7 @@
 
+#ifndef JL_LAMBDACALCULUS_LOGGER_H
+#define JL_LAMBDACALCULUS_LOGGER_H
+
 #include <functional>
 #include <string>
 class Logger
@@ -30,3 +33,5 @@ class Logger
   private:
     std::vector<LogLine> _lines;
 };
+
+#endif // INCLUDEhelpersLoggerLogger.h_

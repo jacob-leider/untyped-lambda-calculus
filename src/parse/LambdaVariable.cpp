@@ -1,9 +1,9 @@
 #include "LambdaVariable.h"
 #include "../lex/Token.h"
-#include "LambdaTerm.h"
+#include <memory>
 #include <span>
 
-LambdaVariable::LambdaVariable(std::span<Token> tokens) : LambdaTerm(tokens)
+LambdaVariable::LambdaVariable(std::span<Token> tokens) : Term(tokens)
 {
     if (tokens.size() != 1)
     {
@@ -12,7 +12,7 @@ LambdaVariable::LambdaVariable(std::span<Token> tokens) : LambdaTerm(tokens)
     }
 }
 
-std::optional<LambdaVariable>
+std::optional<std::unique_ptr<LambdaVariable>>
 LambdaVariable::FromTokens(const std::span<Token> &tokens, int depth,
                            Logger &logger, Flags flags)
 {
@@ -29,5 +29,5 @@ LambdaVariable::FromTokens(const std::span<Token> &tokens, int depth,
 
     logger.Log("var: constructed - " + std::string(term));
 
-    return {term};
+    return std::make_unique<LambdaVariable>(term);
 }

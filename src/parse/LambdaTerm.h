@@ -1,12 +1,18 @@
-#ifndef JL_LAMBDATERM_H
-#define JL_LAMBDATERM_H
+#pragma once
 
 #include "../helpers/Flags.h"
 #include "../helpers/Logger.h"
 #include "../lex/Token.h"
+#include "LambdaAbstraction.h"
+#include "LambdaApplication.h"
+#include "LambdaVariable.h"
+#include "Term.h"
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
+#include <variant>
 #include <vector>
 
 /// Base class for lambda terms. ::FromTokens implements an LL(k)-parser. Though
@@ -22,47 +28,54 @@
 ///   3. Advance the position variable `pos` by the size of the newly
 ///      constructed subterm
 
+class LambdaAbstraction;
+class LambdaApplication;
+
+/// TODO:
+/// LambdaTerm needs to store LambdaVariable, LambdaAbstraction and
+/// LambdaApplication instances; LambdaAbstraction and LambdaApplication need to
+/// store LambdaTerm isntances. The only way to do this in c++ is to have the
+/// members be pointers.
+
 enum ParseFlag : uint8_t // whatever shuts clangd up
 {
     MustConsumeAllTokens = 1
         << 0, // this will make sense when more values are added
 };
 
-class LambdaTerm
+class LambdaTerm : public Term
 {
   public:
     LambdaTerm(std::span<Token> tokens);
     LambdaTerm(LambdaTerm &&) = default;
-    LambdaTerm(const LambdaTerm &) = default;
+    LambdaTerm(const LambdaTerm &) = delete;
     LambdaTerm &operator=(LambdaTerm &&) = default;
-    LambdaTerm &operator=(const LambdaTerm &) = default;
+    LambdaTerm &operator=(const LambdaTerm &) = delete;
     ~LambdaTerm() = default;
 
     // LambdaTerm and its derived classes must all implement ::FromTokens, and
     // there must be no dependencies between any of these implementations. For
     // this reason, ::FromTokens is always static.
-    static std::optional<LambdaTerm> FromTokens(const std::span<Token> &tokens,
-                                                Logger &logger,
-                                                Flags flags = Flags(0));
+    static std::optional<std::unique_ptr<LambdaTerm>>
+    FromTokens(const std::span<Token> &tokens, Logger &logger,
+               Flags flags = Flags(0));
 
-    operator std::string() const;
+    static std::optional<std::unique_ptr<LambdaTerm>>
+    FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
+               Flags flags = Flags(0));
 
-    size_t size() const { return _tokens.size(); }
+    // std::variant<std::unique_ptr<LambdaVariable>,
+    // std::unique_ptr<LambdaAbstraction>, std::unique_ptr<LambdaApplication>>
+    // _value;
+    std::variant<std::unique_ptr<LambdaVariable>,
+                 std::unique_ptr<LambdaAbstraction>,
+                 std::unique_ptr<LambdaApplication>>
+        _value;
 
   protected:
-    // Protected because calls to this that aren't from a subclass's
-    // ::FromTokens implementation should not be setting `depth`
-    static std::optional<LambdaTerm> FromTokens(const std::span<Token> &tokens,
-                                                int depth, Logger &logger,
-                                                Flags flags = Flags(0));
-
-  private:
-    // TODO: Add a `MakeLogLine` function that serializes a log line and its
-    // metadata. Only issue is we have to figure out how to deserialize it later
-    // since we probably won't know which LambdaTerm subclass created it.
-
-    std::span<Token> _tokens;
-    int _depth;
+    LambdaTerm(std::span<Token> tokens, std::unique_ptr<LambdaVariable> var)
+        : LambdaTerm(tokens)
+    {
+        _value = std::move(var);
+    }
 };
-
-#endif

@@ -134,14 +134,19 @@ int main(int argc, char **argv)
     // +-----------------------------------------------------------------------+
     // |                              RESULTS                                  |
     // +-----------------------------------------------------------------------+
+    int rc = 0;
+
     if (!term.has_value())
     {
-
+        rc = 1;
         std::cout << "Parsing failed. Terrible job\n";
-        return 1;
+    }
+    else
+    {
+        rc = 0;
+        std::cout << "Parsed successfully!\n";
     }
 
-    std::cout << "Parsed successfully!\n";
     if (verbose)
     {
         int tabCount = 0;
@@ -163,5 +168,5 @@ int main(int argc, char **argv)
         }
     }
 
-    return 0;
+    return rc;
 }

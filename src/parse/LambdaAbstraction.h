@@ -1,28 +1,30 @@
-#ifndef JL_LAMBDACALCULUS_LAMBDAABSTRACTION_H
-#define JL_LAMBDACALCULUS_LAMBDAABSTRACTION_H
+#pragma once
 
+#include "../helpers/Logger.h"
 #include "../lex/Token.h"
-#include "LambdaTerm.h"
 #include "LambdaVariable.h"
+#include "Term.h"
+#include <memory>
 
-class LambdaAbstraction : public LambdaTerm
+class LambdaTerm;
+
+class LambdaAbstraction : public Term
 {
   public:
-    LambdaAbstraction(LambdaVariable parameter, LambdaTerm body,
+    LambdaAbstraction(std::unique_ptr<LambdaVariable> parameter,
+                      std::unique_ptr<LambdaTerm> body,
                       std::span<Token> tokens);
     LambdaAbstraction(LambdaAbstraction &&) = default;
-    LambdaAbstraction(const LambdaAbstraction &) = default;
+    LambdaAbstraction(const LambdaAbstraction &) = delete;
     LambdaAbstraction &operator=(LambdaAbstraction &&) = default;
-    LambdaAbstraction &operator=(const LambdaAbstraction &) = default;
+    LambdaAbstraction &operator=(const LambdaAbstraction &) = delete;
     ~LambdaAbstraction() = default;
 
-    static std::optional<LambdaAbstraction>
+    static std::optional<std::unique_ptr<LambdaAbstraction>>
     FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
                Flags flags = Flags(0));
 
   private:
-    LambdaVariable _parameter;
-    LambdaTerm _body;
+    std::unique_ptr<LambdaVariable> _parameter;
+    std::unique_ptr<LambdaTerm> _body;
 };
-
-#endif // JL_LAMBDACALCULUS_LAMBDAABSTRACTION_H

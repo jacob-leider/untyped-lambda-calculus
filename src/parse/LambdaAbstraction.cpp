@@ -2,15 +2,18 @@
 #include "LambdaTerm.h"
 
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <string>
-LambdaAbstraction::LambdaAbstraction(LambdaVariable parameter, LambdaTerm body,
+#include <utility>
+LambdaAbstraction::LambdaAbstraction(std::unique_ptr<LambdaVariable> parameter,
+                                     std::unique_ptr<LambdaTerm> body,
                                      std::span<Token> tokens)
-    : LambdaTerm(tokens), _parameter(parameter), _body(body)
+    : Term(tokens), _parameter(std::move(parameter)), _body(std::move(body))
 {
 }
 
-std::optional<LambdaAbstraction>
+std::optional<std::unique_ptr<LambdaAbstraction>>
 LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
                               Logger &logger, Flags flags)
 {
@@ -76,16 +79,17 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
         return {std::nullopt};
     }
 
-    pos += body.value().size();
+    pos += body.value()->size();
 
     // Note that we do NOT check for a "$" token here because the call to parse
     // the body should have consumed it already.
 
     // Good.
     auto term =
-        LambdaAbstraction(arg.value(), body.value(), tokens.subspan(0, pos));
+        LambdaAbstraction(std::move(arg.value()), std::move(body.value()),
+                          tokens.subspan(0, pos));
 
     logger.Log("abs: constructed - " + std::string(term));
 
-    return {term};
+    return std::make_unique<LambdaAbstraction>(std::move(term));
 }

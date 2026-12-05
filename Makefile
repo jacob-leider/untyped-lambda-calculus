@@ -15,11 +15,11 @@ BUILD_DIR = build
 MAIN_SRCS = src/main.cpp
 TEST_SRCS = tests/main.cpp
 
-SRCS = src/parse/LambdaTerm.cpp \
+SRCS = src/parse/Term.cpp \
+			 src/parse/LambdaTerm.cpp \
 			 src/parse/LambdaVariable.cpp \
 			 src/parse/LambdaAbstraction.cpp \
 			 src/parse/LambdaApplication.cpp \
-			 src/parse/LambdaTerm.FromTokens.cpp \
 			 src/lex/Lexer.cpp \
 			 src/lex/Token.cpp \
 			 src/helpers/Flags.cpp

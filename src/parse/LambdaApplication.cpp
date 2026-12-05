@@ -1,15 +1,19 @@
 #include "LambdaApplication.h"
 #include "LambdaTerm.h"
+#include <memory>
 #include <optional>
 #include <span>
+#include <utility>
 
-LambdaApplication::LambdaApplication(LambdaTerm function, LambdaTerm applicand,
+LambdaApplication::LambdaApplication(std::unique_ptr<LambdaTerm> function,
+                                     std::unique_ptr<LambdaTerm> applicand,
                                      std::span<Token> tokens)
-    : LambdaTerm(tokens), _function(function), _applicand(applicand)
+    : Term(tokens), _function(std::move(function)),
+      _applicand(std::move(applicand))
 {
 }
 
-std::optional<LambdaApplication>
+std::optional<std::unique_ptr<LambdaApplication>>
 LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
                               Logger &logger, Flags flags)
 {
@@ -43,10 +47,11 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
         return {std::nullopt};
     }
 
-    pos += firstTerm.value().size();
+    firstTerm.value()->size();
+    // pos += firstTerm.value().size();
 
     // +-----------------------------------------------------------------------+
-    // |                                 space                                 |
+    // |                                 space |
     // +-----------------------------------------------------------------------+
 
     if (pos >= tokens.size() || tokens[pos].type() != Token::Space)
@@ -70,7 +75,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
         return {std::nullopt};
     }
 
-    pos += secondTerm.value().size();
+    pos += secondTerm.value()->size();
 
     // +-----------------------------------------------------------------------+
     // |                                  ')'                                  |
@@ -84,10 +89,11 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
 
     pos++;
 
-    const auto term = LambdaApplication(firstTerm.value(), secondTerm.value(),
-                                        tokens.subspan(0, pos));
+    auto term = LambdaApplication(std::move(firstTerm.value()),
+                                  std::move(secondTerm.value()),
+                                  tokens.subspan(0, pos));
 
     logger.Log("app: constructed - " + std::string(term));
 
-    return {term};
+    return std::make_unique<LambdaApplication>(std::move(term));
 }
