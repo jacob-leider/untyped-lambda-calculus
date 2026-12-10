@@ -23,11 +23,12 @@ class LambdaApplication : public Term
     ~LambdaApplication() = default;
 
     static std::unique_ptr<LambdaApplication>
-    FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
-               Flags flags = Flags(0));
+    FromTokens(const std::span<Token> &tokens, int depth,
+               std::optional<Logger> &logger, Flags flags = Flags(0));
 
     std::unique_ptr<LambdaApplication>
-    ReduceToDeBruijnIndices(DeBruijnIndexState &state, Logger &logger);
+    ReduceToDeBruijnIndices(DeBruijnIndexState &state,
+                            std::optional<Logger> &logger);
 
     operator std::string();
 

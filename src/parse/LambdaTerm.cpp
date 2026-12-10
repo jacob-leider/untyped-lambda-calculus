@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <getopt.h>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <variant>
 
@@ -15,18 +16,22 @@ std::unique_ptr<LambdaTerm>
 LambdaTerm::FromTokens(const std::span<Token> &tokens, Logger &logger,
                        Flags flags)
 {
-    return FromTokens(tokens, 0, logger, flags);
+    std::optional<Logger> maybeLogger(logger);
+    auto term = FromTokens(tokens, 0, maybeLogger, flags);
+    logger = maybeLogger.value();
+    return term;
 }
 
 static std::unique_ptr<LambdaTerm>
 checkForEndAndReturn(LambdaTerm term, const std::span<Token> &tokens,
-                     Logger &logger, Flags flags)
+                     std::optional<Logger> &logger, Flags flags)
 {
     if (flags.Test(MustConsumeAllTokens) &&
         (!tokens.empty() && !tokens[0].IsEnd()))
     {
-        logger.Log("ter: failed - expected end, encountered " +
-                   (!tokens.empty() ? tokens[0].type() : "<EOF>"));
+        Logger::MaybeLogLine(
+            logger, "ter: failed - expected end, encountered " +
+                        (!tokens.empty() ? tokens[0].type() : "<EOF>"));
         return {};
     }
 
@@ -51,11 +56,11 @@ checkForEndAndReturn(LambdaTerm term, const std::span<Token> &tokens,
 
 std::unique_ptr<LambdaTerm>
 LambdaTerm::FromTokens(const std::span<Token> &tokens, int depth,
-                       Logger &logger, Flags flags)
+                       std::optional<Logger> &logger, Flags flags)
 {
     size_t pos = 0;
 
-    logger.Log("ter: enter");
+    Logger::MaybeLogLine(logger, "ter: enter");
 
     Flags sharedFlags;
     if (flags.Test(ParseFlag::MustConsumeAllTokens))
@@ -69,7 +74,7 @@ LambdaTerm::FromTokens(const std::span<Token> &tokens, int depth,
                                           flags = sharedFlags);
     if (var)
     {
-        logger.Log("ter: constructed - " + std::string(*var));
+        Logger::MaybeLogLine(logger, "ter: constructed - " + std::string(*var));
 
         pos += var->size();
         auto usedTokens = tokens.subspan(0, pos);
@@ -85,7 +90,7 @@ LambdaTerm::FromTokens(const std::span<Token> &tokens, int depth,
                                              flags = sharedFlags);
     if (abs)
     {
-        logger.Log("ter: constructed - " + std::string(*abs));
+        Logger::MaybeLogLine(logger, "ter: constructed - " + std::string(*abs));
 
         pos += abs->size();
         auto usedToks = tokens.subspan(0, pos);
@@ -101,7 +106,7 @@ LambdaTerm::FromTokens(const std::span<Token> &tokens, int depth,
                                              flags = sharedFlags);
     if (app)
     {
-        logger.Log("ter: constructed - " + std::string(*app));
+        Logger::MaybeLogLine(logger, "ter: constructed - " + std::string(*app));
 
         pos += app->size();
         auto usedToks = tokens.subspan(0, pos);
@@ -111,7 +116,7 @@ LambdaTerm::FromTokens(const std::span<Token> &tokens, int depth,
                                     remainingToks, logger, flags);
     }
 
-    logger.Log("ter: failed - no match");
+    Logger::MaybeLogLine(logger, "ter: failed - no match");
 
     return {};
 }
@@ -138,7 +143,8 @@ LambdaTerm::operator std::string()
 }
 
 std::unique_ptr<LambdaTerm>
-LambdaTerm::ReduceToDeBruijnIndices(DeBruijnIndexState &state, Logger &logger)
+LambdaTerm::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
+                                    std::optional<Logger> &logger)
 {
     if (auto *pval = std::get_if<std::unique_ptr<LambdaVariable>>(&_value))
     {
@@ -147,7 +153,7 @@ LambdaTerm::ReduceToDeBruijnIndices(DeBruijnIndexState &state, Logger &logger)
 
         if (!transformedVar)
         {
-            logger.Log("ter: reduction failed");
+            Logger::MaybeLogLine(logger, "ter: reduction failed");
             return {};
         }
 
@@ -162,7 +168,7 @@ LambdaTerm::ReduceToDeBruijnIndices(DeBruijnIndexState &state, Logger &logger)
 
         if (!transformedAbs)
         {
-            logger.Log("ter: reduction failed");
+            Logger::MaybeLogLine(logger, "ter: reduction failed");
             return {};
         }
 
@@ -177,7 +183,7 @@ LambdaTerm::ReduceToDeBruijnIndices(DeBruijnIndexState &state, Logger &logger)
 
         if (!transformedApp)
         {
-            logger.Log("ter: reduction failed");
+            Logger::MaybeLogLine(logger, "ter: reduction failed");
             return {};
         }
 
@@ -199,5 +205,8 @@ std::unique_ptr<LambdaTerm> LambdaTerm::ReduceToDeBruijnIndices(Logger &logger)
         .boundVariables = boundVariables,
     };
 
-    return ReduceToDeBruijnIndices(state, logger);
+    std::optional<Logger> maybeLogger(logger);
+    auto term = ReduceToDeBruijnIndices(state, maybeLogger);
+    logger = maybeLogger.value();
+    return term;
 }

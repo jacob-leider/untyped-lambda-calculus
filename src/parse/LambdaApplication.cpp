@@ -16,9 +16,9 @@ LambdaApplication::LambdaApplication(std::unique_ptr<LambdaTerm> function,
 
 std::unique_ptr<LambdaApplication>
 LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
-                              Logger &logger, Flags flags)
+                              std::optional<Logger> &logger, Flags flags)
 {
-    logger.Log("app: enter");
+    Logger::MaybeLogLine(logger, "app: enter");
 
     Flags sharedFlags;
 
@@ -30,7 +30,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
 
     if (pos >= tokens.size() || tokens[pos].type() != "lparen")
     {
-        logger.Log(MakeFailureLog("lparen", tokens, pos));
+        Logger::MaybeLogLine(logger, MakeFailureLog("lparen", tokens, pos));
         return {};
     }
 
@@ -44,7 +44,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
                                             logger, flags = sharedFlags);
     if (!firstTerm)
     {
-        logger.Log(MakeFailureLog("term", tokens[pos]));
+        Logger::MaybeLogLine(logger, MakeFailureLog("term", tokens, pos));
         return {};
     }
 
@@ -56,7 +56,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
 
     if (pos >= tokens.size() || tokens[pos].type() != "space")
     {
-        logger.Log(MakeFailureLog("space", tokens, pos));
+        Logger::MaybeLogLine(logger, MakeFailureLog("space", tokens, pos));
         return {};
     }
 
@@ -70,9 +70,9 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
                                              logger, flags = sharedFlags);
     if (!secondTerm)
     {
-
-        logger.Log("app: failed - expected term, encountered " +
-                   (pos < tokens.size() ? tokens[pos].type() : "<EOF>"));
+        Logger::MaybeLogLine(
+            logger, "app: failed - expected term, encountered " +
+                        (pos < tokens.size() ? tokens[pos].type() : "<EOF>"));
         return {};
     }
 
@@ -84,7 +84,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
 
     if (pos >= tokens.size() || tokens[pos].type() != "rparen")
     {
-        logger.Log(MakeFailureLog("rparen", tokens, pos));
+        Logger::MaybeLogLine(logger, MakeFailureLog("rparen", tokens, pos));
         return {};
     }
 
@@ -93,14 +93,14 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
     auto term = LambdaApplication(std::move(firstTerm), std::move(secondTerm),
                                   tokens.subspan(0, pos));
 
-    logger.Log("app: constructed - " + std::string(term));
+    Logger::MaybeLogLine(logger, "app: constructed - " + std::string(term));
 
     return std::make_unique<LambdaApplication>(std::move(term));
 }
 
 std::unique_ptr<LambdaApplication>
 LambdaApplication::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
-                                           Logger &logger)
+                                           std::optional<Logger> &logger)
 {
     auto &freeVariables = state.freeVariables;
     auto &boundVariables = state.boundVariables;
@@ -121,7 +121,7 @@ LambdaApplication::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
 
     if (!transformedCaller)
     {
-        logger.Log("app: reduction failed");
+        Logger::MaybeLogLine(logger, "app: reduction failed");
         return {};
     }
 
@@ -135,7 +135,7 @@ LambdaApplication::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
 
     if (!transformedCallee)
     {
-        logger.Log("app: reduction failed");
+        Logger::MaybeLogLine(logger, "app: reduction failed");
         return {};
     }
 

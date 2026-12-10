@@ -4,16 +4,12 @@
 #include <getopt.h>
 #include <iostream>
 #include <optional>
-#include <ostream>
 #include <string>
-#include <unordered_set>
-#include <variant>
 #include <vector>
 
 #include "parse/LambdaAbstraction.h"
 #include "parse/LambdaApplication.h"
 #include "parse/LambdaTerm.h"
-#include "parse/LambdaVariable.h"
 
 auto untypedLambdaCalculusTokenSpec()
 {

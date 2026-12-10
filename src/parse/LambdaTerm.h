@@ -77,13 +77,17 @@ class LambdaTerm : public Term
     // LambdaTerm and its derived classes must all implement ::FromTokens, and
     // there must be no dependencies between any of these implementations. For
     // this reason, ::FromTokens is always static.
+    //
+    // Note on optional<Logger>&: To members of the c++ community that couldn't
+    // agree on the semantics of optional references, curse you all. This could
+    // have been so simple. No our callers can sabotage us.
     static std::unique_ptr<LambdaTerm>
     FromTokens(const std::span<Token> &tokens, Logger &logger,
                Flags flags = Flags(0));
 
     static std::unique_ptr<LambdaTerm>
-    FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
-               Flags flags = Flags(0));
+    FromTokens(const std::span<Token> &tokens, int depth,
+               std::optional<Logger> &logger, Flags flags = Flags(0));
 
     template <class T> std::string func(T obj)
     {
@@ -92,9 +96,6 @@ class LambdaTerm : public Term
 
     operator std::string();
 
-    // std::variant<std::unique_ptr<LambdaVariable>,
-    // std::unique_ptr<LambdaAbstraction>, std::unique_ptr<LambdaApplication>>
-    // _value;
     std::variant<std::unique_ptr<LambdaVariable>,
                  std::unique_ptr<LambdaAbstraction>,
                  std::unique_ptr<LambdaApplication>>
@@ -103,7 +104,8 @@ class LambdaTerm : public Term
     std::unique_ptr<LambdaTerm> ReduceToDeBruijnIndices(Logger &logger);
 
     std::unique_ptr<LambdaTerm>
-    ReduceToDeBruijnIndices(DeBruijnIndexState &state, Logger &logger);
+    ReduceToDeBruijnIndices(DeBruijnIndexState &state,
+                            std::optional<Logger> &logger);
 
   protected:
     LambdaTerm(std::span<Token> tokens,
