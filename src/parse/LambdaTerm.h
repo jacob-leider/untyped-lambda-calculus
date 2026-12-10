@@ -25,9 +25,6 @@ template <class... Ts> struct overloaded : Ts...
     using Ts::operator()...;
 };
 
-// Deduction guide (required in C++17, optional in C++20+)
-template <class... Ts> overloaded(Ts...) -> overloaded<Ts...>;
-
 // TODO: STOP USING OPTIONAL WITH UNIQUE PTRS YOU MORON
 
 /// Base class for lambda terms. ::FromTokens implements an LL(k)-parser. Though

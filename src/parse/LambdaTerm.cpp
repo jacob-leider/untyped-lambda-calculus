@@ -7,6 +7,7 @@
 #include <getopt.h>
 #include <memory>
 #include <optional>
+#include <string>
 #include <utility>
 #include <variant>
 
@@ -123,33 +124,30 @@ LambdaTerm::FromTokens(const std::span<Token> &tokens, int depth,
 
 LambdaTerm::operator std::string()
 {
-    std::string subTermString = std::visit(
-        overloaded{
-            [](const auto &ptr)
-            {
-                if (!ptr)
-                {
-                    return std::string("<uninitialized>");
-                }
+    auto func = [](const auto &ptr) // Reference to a unique_ptr
+    { return !ptr ? "<uninitialized>" : std::string(*ptr); };
 
-                auto subTermString = std::string(*ptr);
+    auto overloadedFunc = overloaded{
+        func,
+    };
 
-                return subTermString;
-            },
-        },
-        _value);
-
-    return subTermString;
+    return std::visit(overloadedFunc, _value);
 }
 
 std::unique_ptr<LambdaTerm>
 LambdaTerm::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
                                     std::optional<Logger> &logger)
 {
-    if (auto *pval = std::get_if<std::unique_ptr<LambdaVariable>>(&_value))
+    auto func = [this, &logger,
+                 &state](const auto &ptr) -> std::unique_ptr<LambdaTerm>
     {
-        // Variable
-        auto transformedVar = (*pval)->ReduceToDeBruijnIndices(state, logger);
+        if (!ptr)
+        {
+            Logger::MaybeLogLine(logger, "ter: reduction failed");
+            return {};
+        }
+
+        auto transformedVar = ptr->ReduceToDeBruijnIndices(state, logger);
 
         if (!transformedVar)
         {
@@ -159,40 +157,13 @@ LambdaTerm::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
 
         return std::make_unique<LambdaTerm>(
             LambdaTerm(_tokens, std::move(transformedVar)));
-    }
+    };
 
-    if (auto *pval = std::get_if<std::unique_ptr<LambdaAbstraction>>(&_value))
-    {
-        // Abstraction
-        auto transformedAbs = (*pval)->ReduceToDeBruijnIndices(state, logger);
+    auto overloadedFunc = overloaded{
+        func,
+    };
 
-        if (!transformedAbs)
-        {
-            Logger::MaybeLogLine(logger, "ter: reduction failed");
-            return {};
-        }
-
-        return std::make_unique<LambdaTerm>(
-            LambdaTerm(_tokens, std::move(transformedAbs)));
-    }
-
-    if (auto *pval = std::get_if<std::unique_ptr<LambdaApplication>>(&_value))
-    {
-        // application
-        auto transformedApp = (*pval)->ReduceToDeBruijnIndices(state, logger);
-
-        if (!transformedApp)
-        {
-            Logger::MaybeLogLine(logger, "ter: reduction failed");
-            return {};
-        }
-
-        return std::make_unique<LambdaTerm>(
-            LambdaTerm(_tokens, std::move(transformedApp)));
-    }
-
-    // No variant match somehow?
-    return {};
+    return std::visit(overloadedFunc, _value);
 }
 
 std::unique_ptr<LambdaTerm> LambdaTerm::ReduceToDeBruijnIndices(Logger &logger)
