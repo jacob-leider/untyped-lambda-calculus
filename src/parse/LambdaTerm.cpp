@@ -2,23 +2,23 @@
 #include "LambdaAbstraction.h"
 #include "LambdaApplication.h"
 #include "LambdaVariable.h"
+
 #include <cstddef>
 #include <getopt.h>
 #include <memory>
-#include <optional>
 #include <utility>
 #include <variant>
 
 LambdaTerm::LambdaTerm(std::span<Token> tokens) : Term(tokens) {}
 
-std::optional<std::unique_ptr<LambdaTerm>>
+std::unique_ptr<LambdaTerm>
 LambdaTerm::FromTokens(const std::span<Token> &tokens, Logger &logger,
                        Flags flags)
 {
     return FromTokens(tokens, 0, logger, flags);
 }
 
-static std::optional<std::unique_ptr<LambdaTerm>>
+static std::unique_ptr<LambdaTerm>
 checkForEndAndReturn(LambdaTerm term, const std::span<Token> &tokens,
                      Logger &logger, Flags flags)
 {
@@ -27,7 +27,7 @@ checkForEndAndReturn(LambdaTerm term, const std::span<Token> &tokens,
     {
         logger.Log("ter: failed - expected end, encountered " +
                    (!tokens.empty() ? tokens[0].type() : "<EOF>"));
-        return {std::nullopt};
+        return {};
     }
 
     return std::make_unique<LambdaTerm>(std::move(term));
@@ -49,7 +49,7 @@ checkForEndAndReturn(LambdaTerm term, const std::span<Token> &tokens,
 //
 // Subterms are collected in the last phase of parsing for a given term.
 
-std::optional<std::unique_ptr<LambdaTerm>>
+std::unique_ptr<LambdaTerm>
 LambdaTerm::FromTokens(const std::span<Token> &tokens, int depth,
                        Logger &logger, Flags flags)
 {
@@ -67,54 +67,137 @@ LambdaTerm::FromTokens(const std::span<Token> &tokens, int depth,
     // E -> V
     auto var = LambdaVariable::FromTokens(tokens, depth + 1, logger,
                                           flags = sharedFlags);
-    if (var.has_value())
+    if (var)
     {
-        logger.Log("ter: constructed - " + std::string((*var.value())));
+        logger.Log("ter: constructed - " + std::string(*var));
 
-        pos += var.value()->size();
-        auto usedToks = tokens.subspan(0, pos);
-        auto remainingToks = tokens.subspan(pos);
+        pos += var->size();
+        auto usedTokens = tokens.subspan(0, pos);
+        auto remainingTokens = tokens.subspan(pos);
 
-        return checkForEndAndReturn(
-            LambdaTerm(usedToks, std::move(var.value())), remainingToks, logger,
-            flags);
+        return checkForEndAndReturn(LambdaTerm(usedTokens, std::move(var)),
+                                    remainingTokens, logger, flags);
     }
 
     // Try as absraction
     // E -> λV.E
     auto abs = LambdaAbstraction::FromTokens(tokens, depth + 1, logger,
                                              flags = sharedFlags);
-    if (abs.has_value())
+    if (abs)
     {
-        logger.Log("ter: constructed - " + std::string(*abs.value()));
+        logger.Log("ter: constructed - " + std::string(*abs));
 
-        pos += abs.value()->size();
+        pos += abs->size();
         auto usedToks = tokens.subspan(0, pos);
         auto remainingToks = tokens.subspan(pos);
 
-        return checkForEndAndReturn(
-            LambdaTerm(usedToks, std::move(abs.value())), remainingToks, logger,
-            flags);
+        return checkForEndAndReturn(LambdaTerm(usedToks, std::move(abs)),
+                                    remainingToks, logger, flags);
     }
 
     // Try as application
     // E -> (E E)
     auto app = LambdaApplication::FromTokens(tokens, depth + 1, logger,
                                              flags = sharedFlags);
-    if (app.has_value())
+    if (app)
     {
-        logger.Log("ter: constructed - " + std::string(*app.value()));
+        logger.Log("ter: constructed - " + std::string(*app));
 
-        pos += app.value()->size();
+        pos += app->size();
         auto usedToks = tokens.subspan(0, pos);
         auto remainingToks = tokens.subspan(pos);
 
-        return checkForEndAndReturn(
-            LambdaTerm(usedToks, std::move(app.value())), remainingToks, logger,
-            flags);
+        return checkForEndAndReturn(LambdaTerm(usedToks, std::move(app)),
+                                    remainingToks, logger, flags);
     }
 
     logger.Log("ter: failed - no match");
 
-    return {std::nullopt};
+    return {};
+}
+
+LambdaTerm::operator std::string()
+{
+    std::string subTermString = std::visit(
+        overloaded{
+            [](const auto &ptr)
+            {
+                if (!ptr)
+                {
+                    return std::string("<uninitialized>");
+                }
+
+                auto subTermString = std::string(*ptr);
+
+                return subTermString;
+            },
+        },
+        _value);
+
+    return subTermString;
+}
+
+std::unique_ptr<LambdaTerm>
+LambdaTerm::ReduceToDeBruijnIndices(DeBruijnIndexState &state, Logger &logger)
+{
+    if (auto *pval = std::get_if<std::unique_ptr<LambdaVariable>>(&_value))
+    {
+        // Variable
+        auto transformedVar = (*pval)->ReduceToDeBruijnIndices(state, logger);
+
+        if (!transformedVar)
+        {
+            logger.Log("ter: reduction failed");
+            return {};
+        }
+
+        return std::make_unique<LambdaTerm>(
+            LambdaTerm(_tokens, std::move(transformedVar)));
+    }
+
+    if (auto *pval = std::get_if<std::unique_ptr<LambdaAbstraction>>(&_value))
+    {
+        // Abstraction
+        auto transformedAbs = (*pval)->ReduceToDeBruijnIndices(state, logger);
+
+        if (!transformedAbs)
+        {
+            logger.Log("ter: reduction failed");
+            return {};
+        }
+
+        return std::make_unique<LambdaTerm>(
+            LambdaTerm(_tokens, std::move(transformedAbs)));
+    }
+
+    if (auto *pval = std::get_if<std::unique_ptr<LambdaApplication>>(&_value))
+    {
+        // application
+        auto transformedApp = (*pval)->ReduceToDeBruijnIndices(state, logger);
+
+        if (!transformedApp)
+        {
+            logger.Log("ter: reduction failed");
+            return {};
+        }
+
+        return std::make_unique<LambdaTerm>(
+            LambdaTerm(_tokens, std::move(transformedApp)));
+    }
+
+    // No variant match somehow?
+    return {};
+}
+
+std::unique_ptr<LambdaTerm> LambdaTerm::ReduceToDeBruijnIndices(Logger &logger)
+{
+    std::unordered_map<std::string, int> freeVariables;
+    std::unordered_map<std::string, int> boundVariables;
+
+    DeBruijnIndexState state = {
+        .freeVariables = freeVariables,
+        .boundVariables = boundVariables,
+    };
+
+    return ReduceToDeBruijnIndices(state, logger);
 }

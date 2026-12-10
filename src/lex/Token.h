@@ -22,10 +22,13 @@ class Token
 
     static Token MakeEndToken();
 
+    static Token MakeVariable(std::string name) { return {"var", name}; }
+
     bool IsEnd();
 
   protected:
     friend class Lexer; // Needs to be able to construct tokens as it pleases.
+    friend class LambdaVariable; // Needs to construct variable tokens.
     Token(const std::string &tokenType, const std::string &raw);
     Token();
 

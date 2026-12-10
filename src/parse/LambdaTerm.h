@@ -6,14 +6,29 @@
 #include "LambdaAbstraction.h"
 #include "LambdaApplication.h"
 #include "LambdaVariable.h"
+
 #include "Term.h"
+#include <iostream>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <variant>
 #include <vector>
+
+// Helper to combine multiple lambdas into one visitor
+template <class... Ts> struct overloaded : Ts...
+{
+    using Ts::operator()...;
+};
+
+// Deduction guide (required in C++17, optional in C++20+)
+template <class... Ts> overloaded(Ts...) -> overloaded<Ts...>;
+
+// TODO: STOP USING OPTIONAL WITH UNIQUE PTRS YOU MORON
 
 /// Base class for lambda terms. ::FromTokens implements an LL(k)-parser. Though
 /// `k` is small, it may change as I build on the current implementation, so I
@@ -27,6 +42,12 @@
 ///      parse the sequence.
 ///   3. Advance the position variable `pos` by the size of the newly
 ///      constructed subterm
+
+struct DeBruijnIndexState
+{
+    std::unordered_map<std::string, int> freeVariables;
+    std::unordered_map<std::string, int> boundVariables;
+};
 
 class LambdaAbstraction;
 class LambdaApplication;
@@ -56,13 +77,20 @@ class LambdaTerm : public Term
     // LambdaTerm and its derived classes must all implement ::FromTokens, and
     // there must be no dependencies between any of these implementations. For
     // this reason, ::FromTokens is always static.
-    static std::optional<std::unique_ptr<LambdaTerm>>
+    static std::unique_ptr<LambdaTerm>
     FromTokens(const std::span<Token> &tokens, Logger &logger,
                Flags flags = Flags(0));
 
-    static std::optional<std::unique_ptr<LambdaTerm>>
+    static std::unique_ptr<LambdaTerm>
     FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
                Flags flags = Flags(0));
+
+    template <class T> std::string func(T obj)
+    {
+        return obj.ReduceToDeBruijnIndices({});
+    }
+
+    operator std::string();
 
     // std::variant<std::unique_ptr<LambdaVariable>,
     // std::unique_ptr<LambdaAbstraction>, std::unique_ptr<LambdaApplication>>
@@ -71,6 +99,11 @@ class LambdaTerm : public Term
                  std::unique_ptr<LambdaAbstraction>,
                  std::unique_ptr<LambdaApplication>>
         _value;
+
+    std::unique_ptr<LambdaTerm> ReduceToDeBruijnIndices(Logger &logger);
+
+    std::unique_ptr<LambdaTerm>
+    ReduceToDeBruijnIndices(DeBruijnIndexState &state, Logger &logger);
 
   protected:
     LambdaTerm(std::span<Token> tokens,

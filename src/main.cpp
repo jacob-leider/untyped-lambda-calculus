@@ -6,9 +6,14 @@
 #include <optional>
 #include <ostream>
 #include <string>
+#include <unordered_set>
+#include <variant>
 #include <vector>
 
+#include "parse/LambdaAbstraction.h"
+#include "parse/LambdaApplication.h"
 #include "parse/LambdaTerm.h"
+#include "parse/LambdaVariable.h"
 
 auto untypedLambdaCalculusTokenSpec()
 {
@@ -45,8 +50,6 @@ int main(int argc, char **argv)
     // +-----------------------------------------------------------------------+
     // |                             ARG PARSE                                 |
     // +-----------------------------------------------------------------------+
-
-    std::cout << "Let's do this." << std::endl;
 
     // Defaults
     bool verbose = false;
@@ -173,7 +176,7 @@ int main(int argc, char **argv)
     // +-----------------------------------------------------------------------+
     int rc = 0;
 
-    if (!term.has_value())
+    if (!term)
     {
         rc = 1;
         std::cout << "Awful news: Syntactically invalid term.\n";
@@ -186,12 +189,12 @@ int main(int argc, char **argv)
 
     if (verbose)
     {
-        int relcallStackDepth = 0;
+        int relCallStackDepth = 0;
 
         std::cout << "Trace:\n";
         for (const auto &logLine : logger.GetLogLines())
         {
-            std::cout << std::string(static_cast<size_t>(2 * relcallStackDepth),
+            std::cout << std::string(static_cast<size_t>(2 * relCallStackDepth),
                                      ' ')
                       << logLine.plainText << '\n';
 
@@ -211,14 +214,21 @@ int main(int argc, char **argv)
             //
             if (logLine.plainText.find("enter") != std::string::npos)
             {
-                relcallStackDepth++;
+                relCallStackDepth++;
             }
             else
             {
-                relcallStackDepth--;
+                relCallStackDepth--;
             }
         }
     }
+
+    Logger reductionLogger;
+
+    auto dbiTerm = term->ReduceToDeBruijnIndices(reductionLogger);
+
+    auto dbiTermStr = std::string(*dbiTerm);
+    std::cout << dbiTermStr << '\n';
 
     return rc;
 }

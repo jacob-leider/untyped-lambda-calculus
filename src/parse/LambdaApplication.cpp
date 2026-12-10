@@ -14,7 +14,7 @@ LambdaApplication::LambdaApplication(std::unique_ptr<LambdaTerm> function,
 {
 }
 
-std::optional<std::unique_ptr<LambdaApplication>>
+std::unique_ptr<LambdaApplication>
 LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
                               Logger &logger, Flags flags)
 {
@@ -31,7 +31,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
     if (pos >= tokens.size() || tokens[pos].type() != "lparen")
     {
         logger.Log(MakeFailureLog("lparen", tokens, pos));
-        return {std::nullopt};
+        return {};
     }
 
     pos++;
@@ -42,13 +42,13 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
 
     auto firstTerm = LambdaTerm::FromTokens(tokens.subspan(pos), depth + 1,
                                             logger, flags = sharedFlags);
-    if (!firstTerm.has_value())
+    if (!firstTerm)
     {
         logger.Log(MakeFailureLog("term", tokens[pos]));
-        return {std::nullopt};
+        return {};
     }
 
-    pos += firstTerm.value()->size();
+    pos += firstTerm->size();
 
     // +-----------------------------------------------------------------------+
     // |                                 space                                 |
@@ -57,7 +57,7 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
     if (pos >= tokens.size() || tokens[pos].type() != "space")
     {
         logger.Log(MakeFailureLog("space", tokens, pos));
-        return {std::nullopt};
+        return {};
     }
 
     pos++;
@@ -68,15 +68,15 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
 
     auto secondTerm = LambdaTerm::FromTokens(tokens.subspan(pos), depth + 1,
                                              logger, flags = sharedFlags);
-    if (!secondTerm.has_value())
+    if (!secondTerm)
     {
 
         logger.Log("app: failed - expected term, encountered " +
                    (pos < tokens.size() ? tokens[pos].type() : "<EOF>"));
-        return {std::nullopt};
+        return {};
     }
 
-    pos += secondTerm.value()->size();
+    pos += secondTerm->size();
 
     // +-----------------------------------------------------------------------+
     // |                                  ')'                                  |
@@ -85,16 +85,67 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
     if (pos >= tokens.size() || tokens[pos].type() != "rparen")
     {
         logger.Log(MakeFailureLog("rparen", tokens, pos));
-        return {std::nullopt};
+        return {};
     }
 
     pos++;
 
-    auto term = LambdaApplication(std::move(firstTerm.value()),
-                                  std::move(secondTerm.value()),
+    auto term = LambdaApplication(std::move(firstTerm), std::move(secondTerm),
                                   tokens.subspan(0, pos));
 
     logger.Log("app: constructed - " + std::string(term));
 
     return std::make_unique<LambdaApplication>(std::move(term));
+}
+
+std::unique_ptr<LambdaApplication>
+LambdaApplication::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
+                                           Logger &logger)
+{
+    auto &freeVariables = state.freeVariables;
+    auto &boundVariables = state.boundVariables;
+
+    // The "caller" and "callee" can both use anything not already in
+    // `boundVariables` or `freeVariables` since bound variables in either
+    // subterm are independent from bound variables in the other subterm. Of
+    // course, this is **not** the case for free variables, and it does not
+    // matter if one subterm mutates the free variables collection first.
+
+    auto callerFreeVariables = freeVariables; // copy
+    DeBruijnIndexState callerState = {
+        .freeVariables = callerFreeVariables,
+        .boundVariables = boundVariables,
+    };
+    auto transformedCaller =
+        _function->ReduceToDeBruijnIndices(callerState, logger);
+
+    if (!transformedCaller)
+    {
+        logger.Log("app: reduction failed");
+        return {};
+    }
+
+    auto calleeFreeVariables = freeVariables; // copy
+    DeBruijnIndexState calleeState = {
+        .freeVariables = calleeFreeVariables,
+        .boundVariables = boundVariables,
+    };
+    auto transformedCallee =
+        _applicand->ReduceToDeBruijnIndices(calleeState, logger);
+
+    if (!transformedCallee)
+    {
+        logger.Log("app: reduction failed");
+        return {};
+    }
+
+    auto term = LambdaApplication(std::move(transformedCaller),
+                                  std::move(transformedCallee), _tokens);
+
+    return std::make_unique<LambdaApplication>(std::move(term));
+}
+
+LambdaApplication::operator std::string()
+{
+    return "(" + std::string(*_function) + " " + std::string(*_applicand) + ")";
 }

@@ -2,18 +2,21 @@
 #include "LambdaTerm.h"
 
 #include <cstddef>
+#include <cstdlib>
 #include <memory>
-#include <optional>
 #include <string>
 #include <utility>
+
 LambdaAbstraction::LambdaAbstraction(std::unique_ptr<LambdaVariable> parameter,
                                      std::unique_ptr<LambdaTerm> body,
-                                     std::span<Token> tokens)
-    : Term(tokens), _parameter(std::move(parameter)), _body(std::move(body))
+                                     std::span<Token> tokens,
+                                     bool debruijnIndexNotation)
+    : Term(tokens), _parameter(std::move(parameter)), _body(std::move(body)),
+      _debruijnIndexNotation(debruijnIndexNotation)
 {
 }
 
-std::optional<std::unique_ptr<LambdaAbstraction>>
+std::unique_ptr<LambdaAbstraction>
 LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
                               Logger &logger, Flags flags)
 {
@@ -30,7 +33,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
     if (pos >= tokens.size() || tokens[pos].type() != "lambda")
     {
         logger.Log(MakeFailureLog("lambda", tokens, pos));
-        return {std::nullopt};
+        return {};
     }
 
     pos++;
@@ -41,10 +44,10 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
 
     auto arg = LambdaVariable::FromTokens(tokens.subspan(pos, 1), depth + 1,
                                           logger, flags = sharedFlags);
-    if (!arg.has_value())
+    if (!arg)
     {
         logger.Log(MakeFailureLog("variable", tokens, pos));
-        return {std::nullopt};
+        return {};
     }
 
     pos++;
@@ -56,7 +59,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
     if (pos >= tokens.size() || tokens[pos].type() != "dot")
     {
         logger.Log(MakeFailureLog("dot", tokens, pos));
-        return {std::nullopt};
+        return {};
     }
 
     pos++;
@@ -73,23 +76,68 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
 
     auto body = LambdaTerm::FromTokens(tokens.subspan(pos), depth + 1, logger,
                                        flags = bodyFlags);
-    if (!body.has_value())
+    if (!body)
     {
         logger.Log(MakeFailureLog("term", tokens, pos));
-        return {std::nullopt};
+        return {};
     }
 
-    pos += body.value()->size();
+    pos += body->size();
 
     // Note that we do NOT check for a "$" token here because the call to parse
     // the body should have consumed it already.
 
     // Good.
-    auto term =
-        LambdaAbstraction(std::move(arg.value()), std::move(body.value()),
-                          tokens.subspan(0, pos));
+    auto term = LambdaAbstraction(std::move(arg), std::move(body),
+                                  tokens.subspan(0, pos));
 
     logger.Log("abs: constructed - " + std::string(term));
 
     return std::make_unique<LambdaAbstraction>(std::move(term));
+}
+
+std::unique_ptr<LambdaAbstraction>
+LambdaAbstraction::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
+                                           Logger &logger)
+{
+    auto &boundVariables = state.boundVariables;
+
+    auto transformedParameter =
+        _parameter->ReduceToDeBruijnIndices(state, logger);
+
+    if (!transformedParameter)
+    {
+        logger.Log("abs: reduction failed");
+        return {};
+    }
+
+    // parameter binds all instances in `body`.
+    // TODO: Reserve an index, map the variable (of `_parameter`) name to it.
+
+    const auto var = transformedParameter->name();
+    int varIndex = static_cast<int>(boundVariables.size());
+    boundVariables[var] = varIndex;
+
+    auto transformedBody = _body->ReduceToDeBruijnIndices(state, logger);
+
+    // Above us, λx no longer binds x. So we remove it from `boundVariables`.
+
+    boundVariables.erase(var);
+
+    if (!transformedBody)
+    {
+        logger.Log("abs: reduction failed");
+        return {};
+    }
+
+    auto term = LambdaAbstraction(std::move(transformedParameter),
+                                  std::move(transformedBody), _tokens, true);
+
+    return std::make_unique<LambdaAbstraction>(std::move(term));
+}
+
+LambdaAbstraction::operator std::string()
+{
+    return "λ" + (_debruijnIndexNotation ? "" : std::string(*_parameter)) +
+           "." + std::string(*_body);
 }

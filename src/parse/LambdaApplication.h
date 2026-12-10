@@ -6,6 +6,7 @@
 #include "LambdaTerm.h"
 #include "Term.h"
 #include <memory>
+#include <string>
 
 class LambdaTerm;
 
@@ -21,9 +22,14 @@ class LambdaApplication : public Term
     LambdaApplication &operator=(const LambdaApplication &) = delete;
     ~LambdaApplication() = default;
 
-    static std::optional<std::unique_ptr<LambdaApplication>>
+    static std::unique_ptr<LambdaApplication>
     FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
                Flags flags = Flags(0));
+
+    std::unique_ptr<LambdaApplication>
+    ReduceToDeBruijnIndices(DeBruijnIndexState &state, Logger &logger);
+
+    operator std::string();
 
   private:
     std::unique_ptr<LambdaTerm> _function;

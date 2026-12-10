@@ -105,7 +105,7 @@ int runCase(int caseId, auto cases)
     // +-----------------------------------------------------------------------+
     // |                              RESULTS                                  |
     // +-----------------------------------------------------------------------+
-    if (!term.has_value())
+    if (!term)
     {
 
         std::cout << "Parsing failed. Terrible job\n";
