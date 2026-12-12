@@ -25,7 +25,8 @@ SRCS = src/parse/Term.cpp \
 			 src/lex/Lexer.cpp \
 			 src/lex/Token.cpp \
 			 src/helpers/Flags.cpp \
-			 src/helpers/Logger.cpp
+			 src/helpers/Logger.cpp \
+			 src/reduce/de_bruijn_index_notation.cpp
 
 MAIN_OBJS = $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(MAIN_SRCS))
 TEST_OBJS = $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(TEST_SRCS))

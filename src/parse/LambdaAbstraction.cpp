@@ -96,49 +96,6 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
     return std::make_unique<LambdaAbstraction>(std::move(term));
 }
 
-std::unique_ptr<LambdaAbstraction>
-LambdaAbstraction::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
-                                           Logger &logger)
-{
-    logger.LogEntry("abs: enter");
-
-    auto &boundVariables = state.boundVariables;
-
-    auto transformedParameter =
-        _parameter->ReduceToDeBruijnIndices(state, logger);
-
-    if (!transformedParameter)
-    {
-        logger.LogExit("abs: reduction failed");
-        return {};
-    }
-
-    // parameter binds all instances in `body`.
-    // TODO: Reserve an index, map the variable (of `_parameter`) name to it.
-
-    const auto var = transformedParameter->name();
-    int varIndex = static_cast<int>(boundVariables.size());
-    boundVariables[var] = varIndex;
-
-    auto transformedBody = _body->ReduceToDeBruijnIndices(state, logger);
-
-    // Above us, λx no longer binds x. So we remove it from `boundVariables`.
-
-    boundVariables.erase(var);
-
-    if (!transformedBody)
-    {
-        logger.LogExit("abs: reduction failed");
-        return {};
-    }
-
-    auto term = LambdaAbstraction(std::move(transformedParameter),
-                                  std::move(transformedBody), _tokens, true);
-
-    logger.LogExit("abs: reduction succeeded");
-    return std::make_unique<LambdaAbstraction>(std::move(term));
-}
-
 LambdaAbstraction::operator std::string()
 {
     return "λ" + (_debruijnIndexNotation ? "" : std::string(*_parameter)) +
