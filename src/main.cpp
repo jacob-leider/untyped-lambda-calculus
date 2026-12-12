@@ -72,6 +72,7 @@ int doTokenization(CommandLineFlags commandLineFlags, const std::string &input,
 
     if (lexerPassed)
     {
+        tokens = tokensMaybe.value();
         return 0;
     }
 
