@@ -1,4 +1,5 @@
 #include "../src/helpers/Flags.h"
+#include "../src/helpers/Logger.h"
 #include "../src/lex/Lexer.h"
 #include "../src/parse/LambdaTerm.h"
 
@@ -12,35 +13,9 @@
 #include <string>
 #include <vector>
 
-auto untypedLambdaCalculusTokenSpec()
-{
-    return std::vector<TokenInfo>{
-        {
-            .pattern = "[a-z]+",
-            .name = "var",
-        },
-        {
-            .pattern = "λ",
-            .name = "lambda",
-        },
-        {
-            .pattern = "\\.",
-            .name = "dot",
-        },
-        {
-            .pattern = "\\(",
-            .name = "lparen",
-        },
-        {
-            .pattern = "\\)",
-            .name = "rparen",
-        },
-        {
-            .pattern = " ",
-            .name = "space",
-        },
-    };
-}
+#include "../src/lex/untypedlambdacalculus.h"
+
+// TODO: Overhaul this test runner to use new CLI functionality.
 
 int runCase(int caseId, auto cases)
 {
@@ -56,7 +31,7 @@ int runCase(int caseId, auto cases)
     std::cout << "testcase: " << testCase << '\n';
     auto testCaseFlags = testCase["flags"];
     std::cout << "testcase flags: " << testCaseFlags << '\n';
-    auto input = (std::string)testCase["input"];
+    std::string input = testCase["input"];
     bool strict = testCaseFlags.contains("strict");
     bool verbose = testCaseFlags.contains("verbose");
 
@@ -67,7 +42,7 @@ int runCase(int caseId, auto cases)
     }
 
     // TODO: This should be a parameter to `runCase`.
-    Lexer lexer(untypedLambdaCalculusTokenSpec());
+    Lexer lexer(UntypedLambdaCalculusTokens());
 
     auto tokensMaybe = lexer.Tokenize(input, lexFlags);
     if (!tokensMaybe.has_value())
@@ -98,7 +73,7 @@ int runCase(int caseId, auto cases)
         parseFlags.Set(MustConsumeAllTokens);
     }
 
-    Logger logger;
+    Logger logger(Logger::Loud);
 
     auto term = LambdaTerm::FromTokens(tokens, logger, parseFlags);
 

@@ -1,72 +1,47 @@
 #include "helpers/Flags.h"
+#include "helpers/Logger.h"
 #include "lex/Lexer.h"
 #include <cstddef>
+#include <format>
 #include <getopt.h>
 #include <iostream>
 #include <memory>
-#include <optional>
 #include <span>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "../cli/args.h"
+#include "../cli/format.h"
+#include "lex/untypedlambdacalculus.h"
 #include "parse/LambdaAbstraction.h"
 #include "parse/LambdaApplication.h"
 #include "parse/LambdaTerm.h"
 
-auto untypedLambdaCalculusTokenSpec()
+/// Basic structure of the command line output during a phase is
+/// 1. Header [always] ("Phase: *")
+/// 2. Status [always] ("Status: success|failure - *")
+/// 3. Output [always] ("Output: *")
+/// 4. Trace [sometimes] ("Trace|Output: ...")
+
+// TODO: Move the do* functions and arg parsing logic to ~/cli/
+
+static void printLexerOutput(std::vector<Token> tokens)
 {
-    return std::vector<TokenInfo>{
-        {
-            .pattern = "[a-z]+",
-            .name = "var",
-        },
-        {
-            .pattern = "λ",
-            .name = "lambda",
-        },
-        {
-            .pattern = "\\.",
-            .name = "dot",
-        },
-        {
-            .pattern = "\\(",
-            .name = "lparen",
-        },
-        {
-            .pattern = "\\)",
-            .name = "rparen",
-        },
-        {
-            .pattern = " ",
-            .name = "space",
-        },
-    };
+    int lineCount = 1;
+    for (const auto &token : tokens)
+    {
+        printLine(formatLine(std::format(
+            "{:<5}{}", std::to_string(lineCount) + ".", std::string(token))));
+        lineCount++;
+    }
 }
-
-struct TraceFlags
-{
-    int parse;
-    int lex; // TODO: At the moment there is no lex trace. Is this worth keeping
-             // around just in case?
-    int reduce;
-};
-
-struct CommandLineFlags
-{
-    int verbose;
-    int strict;
-    int performDeBruijnReduction;
-    int port; // TODO: In addition to being an unused example option, this isn't
-              // really a 'flag' at all
-    TraceFlags traceFlags;
-};
 
 /// Output params: `tokens`
 int doTokenization(CommandLineFlags commandLineFlags, const std::string &input,
                    std::vector<Token> &tokens)
 {
-    std::cout << "-- Lex --\n";
+    printLine(formatHeader1("Phase: Lex"));
 
     Flags lexFlags;
     if (commandLineFlags.strict != 0)
@@ -74,44 +49,43 @@ int doTokenization(CommandLineFlags commandLineFlags, const std::string &input,
         lexFlags.Set(AppendEndToken);
     }
 
-    Lexer lexer(untypedLambdaCalculusTokenSpec());
-
+    Lexer lexer(UntypedLambdaCalculusTokens());
     auto tokensMaybe = lexer.Tokenize(input, lexFlags);
 
-    if (!tokensMaybe.has_value())
+    bool lexerPassed = tokensMaybe.has_value();
+    printLine(formatHeader2(lexerPassed
+                                ? "Status: success - Tokenization succeeded"
+                                : "Status: failure - Tokenization failed"));
+
+    printLine(formatHeader2(
+        "(!) Note: Lexer currently does not record a trace. --show-lex-trace "
+        "determines whether the output token sequence is shown. Nothing is "
+        "printed on failure."));
+
+    // If lexer failed, `tokens.value()` is nullopt, so don't try to iterate
+    // over it.
+    if (lexerPassed && commandLineFlags.traceFlags.lex != 0)
     {
-        std::cout << "* Lexer error. Fucking idiot.\n";
-        return 1;
+        printLine(formatHeader2("Output:")); // TODO: Re-title
+        printLexerOutput(tokensMaybe.value());
     }
 
-    tokens = tokensMaybe.value();
-
-    // TODO: Print some kind of notification or warning about there being no lex
-    // trace and that --show-lex-trace just prints the lexer output.
-    // Alternatively we could just rename the flag to --show-lex-output
-
-    if (commandLineFlags.traceFlags.lex != 0)
+    if (lexerPassed)
     {
-        int lineCount = 1;
-        std::cout << "* Lexer output:\n";
-        for (const auto &token : tokens)
-        {
-            std::cout << "* "
-                      << std::format("{:<5}", std::to_string(lineCount) + ".")
-                      << std::string(token) << '\n';
-
-            lineCount++;
-        }
+        return 0;
     }
 
-    return 0;
+    // Lexer failed
+
+    printLine(formatHeader2("Exiting..."));
+    return 1;
 }
 
 /// Output params: `termPtr`
 int doParsing(CommandLineFlags commandLineFlags, std::vector<Token> tokens,
               std::unique_ptr<LambdaTerm> &termPtr)
 {
-    std::cout << "-- Parse --\n";
+    printLine(formatHeader1("Phase: Parse"));
 
     Flags parseFlags;
     if (commandLineFlags.strict != 0)
@@ -119,76 +93,43 @@ int doParsing(CommandLineFlags commandLineFlags, std::vector<Token> tokens,
         parseFlags.Set(MustConsumeAllTokens);
     }
 
-    Logger logger;
-
+    Logger logger(Logger::Loud);
     termPtr = LambdaTerm::FromTokens(tokens, logger, parseFlags);
+    bool parserPassed = !!termPtr;
 
-    int termIsSyntacticallyValid = 0;
+    printLine(formatHeader2(
+        parserPassed ? "Status: success - Term is syntactically valid."
+                     : "Status: failure - "
+                       "Term is "
+                       "syntactically "
+                       "invalid."));
 
-    if (!termPtr)
-    {
-        termIsSyntacticallyValid = 0;
-        std::cout << "* Awful news: Syntactically invalid term.\n";
-    }
-    else
-    {
-        termIsSyntacticallyValid = 1;
-        std::cout << "* Excellent news: Syntactically valid term.\n";
-        std::cout << "* Term as parsed: " << std::string(*termPtr) << "\n";
-    }
+    printLine(formatHeader2("Output: " +
+                            (parserPassed ? std::string(*termPtr) : "<null>")));
 
-    int lineCount = 1;
     if (commandLineFlags.traceFlags.parse != 0)
     {
-        int relCallStackDepth = 0;
-
-        std::cout << "* Trace:\n";
-        for (const auto &logLine : logger.GetLogLines())
-        {
-            std::cout << "* "
-                      << std::format("{:<5}", std::to_string(lineCount) + ".")
-                      << std::string(static_cast<size_t>(2 * relCallStackDepth),
-                                     ' ')
-                      << logLine.plainText << '\n';
-
-            // As of now, we follow an unenforced rule where we only log twice
-            // per function: Once upon entry and once before exit. Thus, we
-            // may determine from the log whether we are stepping into, or
-            // stepping out of a function, and thereby keep track of the
-            // relative call stack depth.
-            //
-            //     TODO: Cast off this terrible convention and log the damned
-            //     depth as god intended. Better yet, have the logger increment
-            //     on entry and decrement on exit automatically. Not sure how to
-            //     do that. Get on it, future self.
-            //
-            //     TODO: In the mean time, at least stop matching "enter" to
-            //     determine entry. That is jank as hell.
-            //
-            if (logLine.plainText.find("enter") != std::string::npos)
-            {
-                relCallStackDepth++;
-            }
-            else
-            {
-                relCallStackDepth--;
-            }
-
-            lineCount++;
-        }
+        printLine(formatHeader2("Trace:"));
+        printTrace(logger.PrettyPrintLogs());
     }
 
-    if (termIsSyntacticallyValid == 0)
+    if (parserPassed)
     {
-        if (commandLineFlags.verbose)
-        {
-            std::cout << "* Term syntactically invalid. Exiting...\n";
-        }
-
-        return 1;
+        return 0;
     }
 
-    return 0;
+    // Parser failed
+
+    // TODO: Should this depend on `verbose`? Consider what happens when
+    // other flags are or aren't set.
+    if (commandLineFlags.verbose != 0)
+    {
+        // TODO: This doesn't really fit with the current "header 1, header
+        // 2, line" scheme.
+        printLine(formatHeader2("Exiting..."));
+    }
+
+    return 1;
 }
 
 /// Out params: `dbiTermPtr`
@@ -196,120 +137,48 @@ int doReduction(CommandLineFlags commandLineFlags,
                 std::unique_ptr<LambdaTerm> termPtr,
                 std::unique_ptr<LambdaTerm> &dbiTermPtr)
 {
-    std::cout << "-- Reduce --\n";
-    Logger reductionLogger;
+    printLine(
+        formatHeader1("Phase: Reduce (convert to De Bruijn index notation)"));
 
-    dbiTermPtr = termPtr->ReduceToDeBruijnIndices(reductionLogger);
+    Logger logger(Logger::Loud);
 
-    int reductionSucceeded = 0;
-    if (!dbiTermPtr)
-    {
-        reductionSucceeded = 0;
-        std::cout << "* Awful news: Reduction failed.\n";
-    }
-    else
-    {
-        reductionSucceeded = 1;
-        std::cout << "* Excellent news: Reduction succeeded.\n";
-        std::cout << "* Reduced term as parsed: " << std::string(*termPtr)
-                  << "\n";
-    }
+    dbiTermPtr = termPtr->ReduceToDeBruijnIndices(logger);
+
+    bool reduceSucceeded = !!dbiTermPtr;
+
+    printLine(formatHeader2(
+        reduceSucceeded ? "Status: success - Alpha-conversion succeeded."
+                        : "Status: failure - Alpha-conversion failed."));
+
+    printLine(formatHeader2(
+        "Output: " + (reduceSucceeded ? std::string(*termPtr) : "<null>")));
 
     if (commandLineFlags.traceFlags.reduce != 0)
     {
-        std::cout << "* Trace:\n";
-        for (auto line : reductionLogger.GetLogLines())
-        {
-            std::cout << "*   " << line.plainText << '\n';
-        }
+        printLine(formatHeader2("Trace:"));
+        printTrace(logger.PrettyPrintLogs());
     }
 
-    if (reductionSucceeded == 0)
+    if (reduceSucceeded)
     {
-        if (commandLineFlags.verbose)
-        {
-            std::cout << "* Reduction failed. Exiting...\n";
-        }
-
-        return 1;
+        return 0;
     }
 
-    return 0;
+    // Reduce failed
+
+    if (commandLineFlags.verbose != 0)
+    {
+        printLine(formatLine("Exiting..."));
+    }
+
+    return 1;
 }
 
-int main(int argc, char **argv)
+auto parseCommandLine(CommandLineFlags &commandLineFlags,
+                      std::vector<std::string> &positionalArgs, int argc,
+                      char **argv)
 {
-
-    if (argc < 2)
-    {
-        // Expects one input: a string
-        std::cout << "Usage: ./main <expr>\n";
-        return 1;
-    }
-
-    // +-----------------------------------------------------------------------+
-    // |                            CLI FLAG CONFIG                            |
-    // +-----------------------------------------------------------------------+
-
-    // TODO: Just do this yourself at this point
-
-    CommandLineFlags commandLineFlags = {};
-    const std::array<option, 8> long_opts = {
-        option{
-            .name = "verbose",
-            .has_arg = no_argument,
-            .flag = &commandLineFlags.verbose,
-            .val = 1,
-        },
-        option{
-            .name = "show-lex-trace",
-            .has_arg = no_argument,
-            .flag = &commandLineFlags.traceFlags.lex,
-            .val = 1,
-        },
-        option{
-            .name = "show-reduce-trace",
-            .has_arg = no_argument,
-            .flag = &commandLineFlags.traceFlags.reduce,
-            .val = 1,
-        },
-        option{
-            .name = "show-parse-trace",
-            .has_arg = no_argument,
-            .flag = &commandLineFlags.traceFlags.parse,
-            .val = 1,
-        },
-        option{
-            .name = "reduce-to-dbin", // DBIN = De Bruijn Index Notation
-            .has_arg = no_argument,
-            .flag = &commandLineFlags.performDeBruijnReduction,
-            .val = 1,
-        },
-        // TODO: Add a flag with a required argument so you don't need this as a
-        // placeholder/example
-        option{
-            .name = "port",
-            .has_arg = required_argument,
-            .flag = nullptr,
-            .val = 'p',
-        },
-        option{
-            .name = "strict",
-            .has_arg = no_argument,
-            .flag = &commandLineFlags.strict,
-            .val = 1, // TODO: Don't use 's' for this
-        },
-        {
-            .name = nullptr,
-            .has_arg = 0,
-            .flag = nullptr,
-            .val = 0,
-        },
-    };
-
-    // +-----------------------------------------------------------------------+
-    // |                              ARG PARSING                              |
-    // +-----------------------------------------------------------------------+
+    auto long_opts = makeLongOpts(commandLineFlags);
 
     int opt;
     while ((opt = getopt_long(argc, argv, "p:s", long_opts.data(), nullptr)) !=
@@ -327,20 +196,41 @@ int main(int argc, char **argv)
         }
     }
 
-    // Collect positional applicands starting at optind
-    std::vector<std::string> positional_args;
     for (int i = optind; i < argc; ++i)
     {
-        positional_args.emplace_back(argv[i]);
+        positionalArgs.emplace_back(argv[i]);
     }
 
-    if (positional_args.empty())
+    if (positionalArgs.empty())
     {
         // Requires a positional arg unless we allow "--file/-f" in the future
         return 1;
     }
 
-    std::string input(positional_args[0]);
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    // +-----------------------------------------------------------------------+
+    // |                         COMMAND LINE PARSING                          |
+    // +-----------------------------------------------------------------------+
+
+    if (argc < 2)
+    {
+        // Expects one input: a string
+        std::cout << "Usage: ./main <expr>\n";
+        return 1;
+    }
+
+    std::vector<std::string> positionalArgs;
+    CommandLineFlags commandLineFlags;
+    if (parseCommandLine(commandLineFlags, positionalArgs, argc, argv) != 0)
+    {
+        return 1;
+    }
+
+    std::string input(positionalArgs[0]);
 
     // +-----------------------------------------------------------------------+
     // |                           TOKENIZATION                                |

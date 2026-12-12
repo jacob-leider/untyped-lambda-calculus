@@ -14,6 +14,8 @@ BUILD_DIR = build
 
 MAIN_SRCS = src/main.cpp
 TEST_SRCS = tests/main.cpp
+CLI_SRCS = cli/format.cpp \
+					 cli/args.cpp
 
 SRCS = src/parse/Term.cpp \
 			 src/parse/LambdaTerm.cpp \
@@ -22,18 +24,21 @@ SRCS = src/parse/Term.cpp \
 			 src/parse/LambdaApplication.cpp \
 			 src/lex/Lexer.cpp \
 			 src/lex/Token.cpp \
-			 src/helpers/Flags.cpp
+			 src/helpers/Flags.cpp \
+			 src/helpers/Logger.cpp
 
 MAIN_OBJS = $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(MAIN_SRCS))
 TEST_OBJS = $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(TEST_SRCS))
+CLI_OBJS = $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(CLI_SRCS))
+
 OBJS = $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(SRCS))
 
 all: main test
 
-main: $(OBJS) $(MAIN_OBJS)
+main: $(OBJS) $(MAIN_OBJS) $(CLI_OBJS)
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
-test: $(OBJS) $(TEST_OBJS)
+test: $(OBJS) $(TEST_OBJS) $(CLI_OBJS)
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
 build/%.o: %.cpp

@@ -83,8 +83,8 @@ class LambdaTerm : public Term
                Flags flags = Flags(0));
 
     static std::unique_ptr<LambdaTerm>
-    FromTokens(const std::span<Token> &tokens, int depth,
-               std::optional<Logger> &logger, Flags flags = Flags(0));
+    FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
+               Flags flags = Flags(0));
 
     template <class T> std::string func(T obj)
     {
@@ -101,8 +101,7 @@ class LambdaTerm : public Term
     std::unique_ptr<LambdaTerm> ReduceToDeBruijnIndices(Logger &logger);
 
     std::unique_ptr<LambdaTerm>
-    ReduceToDeBruijnIndices(DeBruijnIndexState &state,
-                            std::optional<Logger> &logger);
+    ReduceToDeBruijnIndices(DeBruijnIndexState &state, Logger &logger);
 
   protected:
     LambdaTerm(std::span<Token> tokens,

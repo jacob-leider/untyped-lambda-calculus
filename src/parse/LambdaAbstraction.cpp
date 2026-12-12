@@ -18,14 +18,11 @@ LambdaAbstraction::LambdaAbstraction(std::unique_ptr<LambdaVariable> parameter,
 
 std::unique_ptr<LambdaAbstraction>
 LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
-                              std::optional<Logger> &logger, Flags flags)
+                              Logger &logger, Flags flags)
 {
     Flags sharedFlags;
 
-    if (logger.has_value())
-    {
-        logger.value().Log("abs: enter");
-    }
+    logger.LogEntry("abs: enter");
 
     size_t pos = 0;
 
@@ -35,7 +32,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
 
     if (pos >= tokens.size() || tokens[pos].type() != "lambda")
     {
-        Logger::MaybeLogLine(logger, MakeFailureLog("lambda", tokens, pos));
+        logger.LogExit(MakeFailureLog("lambda", tokens, pos));
         return {};
     }
 
@@ -49,7 +46,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
                                           logger, flags = sharedFlags);
     if (!arg)
     {
-        Logger::MaybeLogLine(logger, MakeFailureLog("variable", tokens, pos));
+        logger.LogExit(MakeFailureLog("variable", tokens, pos));
         return {};
     }
 
@@ -61,7 +58,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
 
     if (pos >= tokens.size() || tokens[pos].type() != "dot")
     {
-        Logger::MaybeLogLine(logger, MakeFailureLog("dot", tokens, pos));
+        logger.LogExit(MakeFailureLog("dot", tokens, pos));
         return {};
     }
 
@@ -81,7 +78,7 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
                                        flags = bodyFlags);
     if (!body)
     {
-        Logger::MaybeLogLine(logger, MakeFailureLog("term", tokens, pos));
+        logger.LogExit(MakeFailureLog("term", tokens, pos));
         return {};
     }
 
@@ -94,15 +91,17 @@ LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
     auto term = LambdaAbstraction(std::move(arg), std::move(body),
                                   tokens.subspan(0, pos));
 
-    Logger::MaybeLogLine(logger, "abs: constructed - " + std::string(term));
+    logger.LogExit("abs: constructed - " + std::string(term));
 
     return std::make_unique<LambdaAbstraction>(std::move(term));
 }
 
 std::unique_ptr<LambdaAbstraction>
 LambdaAbstraction::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
-                                           std::optional<Logger> &logger)
+                                           Logger &logger)
 {
+    logger.LogEntry("abs: enter");
+
     auto &boundVariables = state.boundVariables;
 
     auto transformedParameter =
@@ -110,7 +109,7 @@ LambdaAbstraction::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
 
     if (!transformedParameter)
     {
-        Logger::MaybeLogLine(logger, "abs: reduction failed");
+        logger.LogExit("abs: reduction failed");
         return {};
     }
 
@@ -129,13 +128,14 @@ LambdaAbstraction::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
 
     if (!transformedBody)
     {
-        Logger::MaybeLogLine(logger, "abs: reduction failed");
+        logger.LogExit("abs: reduction failed");
         return {};
     }
 
     auto term = LambdaAbstraction(std::move(transformedParameter),
                                   std::move(transformedBody), _tokens, true);
 
+    logger.LogExit("abs: reduction succeeded");
     return std::make_unique<LambdaAbstraction>(std::move(term));
 }
 

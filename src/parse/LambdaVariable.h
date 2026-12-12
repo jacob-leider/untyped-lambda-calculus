@@ -23,12 +23,11 @@ class LambdaVariable : public Term
     ~LambdaVariable() = default;
 
     static std::unique_ptr<LambdaVariable>
-    FromTokens(const std::span<Token> &tokens, int depth,
-               std::optional<Logger> &logger, Flags flags = Flags(0));
+    FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
+               Flags flags = Flags(0));
 
     std::unique_ptr<LambdaVariable>
-    ReduceToDeBruijnIndices(DeBruijnIndexState &state,
-                            std::optional<Logger> &logger);
+    ReduceToDeBruijnIndices(DeBruijnIndexState &state, Logger &logger);
 
     // TODO: Do we want to copy this or return a const reference?
     std::string name();

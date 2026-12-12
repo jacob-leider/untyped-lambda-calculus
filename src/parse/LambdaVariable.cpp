@@ -34,21 +34,21 @@ LambdaVariable::operator std::string() { return _name; }
 
 std::unique_ptr<LambdaVariable>
 LambdaVariable::FromTokens(const std::span<Token> &tokens, int depth,
-                           std::optional<Logger> &logger, Flags flags)
+                           Logger &logger, Flags flags)
 {
-    Logger::MaybeLogLine(logger, "var: enter");
+    logger.LogEntry("var: entered");
 
     size_t pos = 0;
 
     if (tokens.empty() || tokens[pos].type() != "var")
     {
-        Logger::MaybeLogLine(logger, MakeFailureLog("var", tokens, pos));
+        logger.LogExit(MakeFailureLog("var", tokens, pos));
         return {};
     }
 
     auto term = LambdaVariable(tokens.subspan(pos, 1));
 
-    Logger::MaybeLogLine(logger, "var: constructed - " + std::string(term));
+    logger.LogExit("var: constructed - " + std::string(term));
 
     return std::make_unique<LambdaVariable>(term);
 }
@@ -63,7 +63,7 @@ auto makeVariableFromStr(std::string name)
 
 std::unique_ptr<LambdaVariable>
 LambdaVariable::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
-                                        std::optional<Logger> &logger)
+                                        Logger &logger)
 {
     auto &freeVariables = state.freeVariables;
     auto &boundVariables = state.freeVariables;
