@@ -97,53 +97,6 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
     return std::make_unique<LambdaApplication>(std::move(term));
 }
 
-std::unique_ptr<LambdaApplication>
-LambdaApplication::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
-                                           Logger &logger)
-{
-    auto &freeVariables = state.freeVariables;
-    auto &boundVariables = state.boundVariables;
-
-    // The "caller" and "callee" can both use anything not already in
-    // `boundVariables` or `freeVariables` since bound variables in either
-    // subterm are independent from bound variables in the other subterm. Of
-    // course, this is **not** the case for free variables, and it does not
-    // matter if one subterm mutates the free variables collection first.
-
-    auto callerFreeVariables = freeVariables; // copy
-    DeBruijnIndexState callerState = {
-        .freeVariables = callerFreeVariables,
-        .boundVariables = boundVariables,
-    };
-    auto transformedCaller =
-        _function->ReduceToDeBruijnIndices(callerState, logger);
-
-    if (!transformedCaller)
-    {
-        logger.LogExit("app: reduction failed");
-        return {};
-    }
-
-    auto calleeFreeVariables = freeVariables; // copy
-    DeBruijnIndexState calleeState = {
-        .freeVariables = calleeFreeVariables,
-        .boundVariables = boundVariables,
-    };
-    auto transformedCallee =
-        _applicand->ReduceToDeBruijnIndices(calleeState, logger);
-
-    if (!transformedCallee)
-    {
-        logger.LogExit("app: reduction failed");
-        return {};
-    }
-
-    auto term = LambdaApplication(std::move(transformedCaller),
-                                  std::move(transformedCallee), _tokens);
-
-    return std::make_unique<LambdaApplication>(std::move(term));
-}
-
 LambdaApplication::operator std::string()
 {
     return "(" + std::string(*_function) + " " + std::string(*_applicand) + ")";
