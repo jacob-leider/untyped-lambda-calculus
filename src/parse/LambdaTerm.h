@@ -64,12 +64,12 @@ enum ParseFlag : uint8_t // whatever shuts clangd up
 class LambdaTerm : public Term
 {
   public:
-    LambdaTerm(std::span<Token> tokens);
+    LambdaTerm(std::span<const Token> tokens);
     LambdaTerm(LambdaTerm &&) = default;
     LambdaTerm(const LambdaTerm &) = delete;
     LambdaTerm &operator=(LambdaTerm &&) = default;
     LambdaTerm &operator=(const LambdaTerm &) = delete;
-    ~LambdaTerm() = default;
+    ~LambdaTerm() override = default;
 
     // LambdaTerm and its derived classes must all implement ::FromTokens, and
     // there must be no dependencies between any of these implementations. For
@@ -78,13 +78,13 @@ class LambdaTerm : public Term
     // Note on optional<Logger>&: To members of the c++ community that couldn't
     // agree on the semantics of optional references, curse you all. This could
     // have been so simple. No our callers can sabotage us.
-    static std::unique_ptr<LambdaTerm>
-    FromTokens(const std::span<Token> &tokens, Logger &logger,
-               Flags flags = Flags(0));
+    static std::unique_ptr<LambdaTerm> FromTokens(std::span<const Token> tokens,
+                                                  Logger &logger,
+                                                  Flags flags = Flags(0));
 
-    static std::unique_ptr<LambdaTerm>
-    FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
-               Flags flags = Flags(0));
+    static std::unique_ptr<LambdaTerm> FromTokens(std::span<const Token> tokens,
+                                                  int depth, Logger &logger,
+                                                  Flags flags = Flags(0));
 
     template <class T> std::string func(T obj)
     {
@@ -104,7 +104,7 @@ class LambdaTerm : public Term
     ReduceToDeBruijnIndices(DeBruijnIndexState &state, Logger &logger);
 
   protected:
-    LambdaTerm(std::span<Token> tokens,
+    LambdaTerm(std::span<const Token> tokens,
                std::variant<std::unique_ptr<LambdaVariable>,
                             std::unique_ptr<LambdaAbstraction>,
                             std::unique_ptr<LambdaApplication>>

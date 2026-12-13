@@ -13,6 +13,11 @@
 #include <string>
 #include <vector>
 
+// REVIEWERS: DO NOT REVIEW THIS. IT WILL BE DELETED WITHIN THE NEXT FEW COMMITS
+
+// TODO:
+// Overhaul this entire runner.
+
 #include "../src/lex/untypedlambdacalculus.h"
 
 // TODO: Overhaul this test runner to use new CLI functionality.

@@ -1,5 +1,4 @@
-#ifndef JL_LAMBDACALCULUS_FLAGS_H
-#define JL_LAMBDACALCULUS_FLAGS_H
+#pragma once
 
 #include <vector>
 
@@ -29,5 +28,3 @@ class Flags
   private:
     int _mask;
 };
-
-#endif // !JL_LAMBDACALCULUS_FLAGS_H

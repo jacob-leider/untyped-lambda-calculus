@@ -1,24 +1,11 @@
 #pragma once
 
+#include "ProgramState.h"
 #include <array>
 #include <getopt.h>
+#include <string>
+#include <vector>
 
-struct TraceFlags
-{
-    int parse;
-    int lex; // TODO: At the moment there is no lex trace. Is this worth keeping
-             // around just in case?
-    int reduce;
-};
+std::array<option, 8> makeLongOpts(CommandLineArgs &clFlags);
 
-struct CommandLineFlags
-{
-    int verbose;
-    int strict;
-    int performDeBruijnReduction;
-    int port; // TODO: In addition to being an unused example option, this isn't
-              // really a 'flag' at all
-    TraceFlags traceFlags;
-};
-
-std::array<option, 8> makeLongOpts(CommandLineFlags &clFlags);
+int parseCommandLine(ProgramState &programState, int argc, char **argv);

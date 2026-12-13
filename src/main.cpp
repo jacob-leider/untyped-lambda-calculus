@@ -38,7 +38,7 @@ static void printLexerOutput(std::vector<Token> tokens)
 }
 
 /// Output params: `tokens`
-int doTokenization(CommandLineFlags commandLineFlags, const std::string &input,
+int doTokenization(CommandLineArgs commandLineFlags, const std::string &input,
                    std::vector<Token> &tokens)
 {
     printLine(formatHeader1("Phase: Lex"));
@@ -83,7 +83,7 @@ int doTokenization(CommandLineFlags commandLineFlags, const std::string &input,
 }
 
 /// Output params: `termPtr`
-int doParsing(CommandLineFlags commandLineFlags, std::vector<Token> tokens,
+int doParsing(CommandLineArgs commandLineFlags, std::vector<Token> tokens,
               std::unique_ptr<LambdaTerm> &termPtr)
 {
     printLine(formatHeader1("Phase: Parse"));
@@ -134,7 +134,7 @@ int doParsing(CommandLineFlags commandLineFlags, std::vector<Token> tokens,
 }
 
 /// Out params: `dbiTermPtr`
-int doReduction(CommandLineFlags commandLineFlags,
+int doReduction(CommandLineArgs commandLineFlags,
                 std::unique_ptr<LambdaTerm> termPtr,
                 std::unique_ptr<LambdaTerm> &dbiTermPtr)
 {
@@ -175,7 +175,7 @@ int doReduction(CommandLineFlags commandLineFlags,
     return 1;
 }
 
-auto parseCommandLine(CommandLineFlags &commandLineFlags,
+auto parseCommandLine(CommandLineArgs &commandLineFlags,
                       std::vector<std::string> &positionalArgs, int argc,
                       char **argv)
 {
@@ -210,6 +210,146 @@ auto parseCommandLine(CommandLineFlags &commandLineFlags,
 
     return 0;
 }
+int doReduction(CommandLineArgs commandLineFlags,
+                std::unique_ptr<LambdaTerm> termPtr,
+                std::unique_ptr<LambdaTerm> &dbiTermPtr)
+{
+    printLine(
+        formatHeader1("Phase: Reduce (convert to De Bruijn index notation)"));
+
+    Logger logger(Logger::Loud);
+
+    dbiTermPtr = termPtr->ReduceToDeBruijnIndices(logger);
+
+    bool reduceSucceeded = !!dbiTermPtr;
+
+    printLine(formatHeader2(
+        reduceSucceeded ? "Status: success - Alpha-conversion succeeded."
+                        : "Status: failure - Alpha-conversion failed."));
+
+    printLine(formatHeader2(
+        "Output: " + (reduceSucceeded ? std::string(*termPtr) : "<null>")));
+
+    if (commandLineFlags.traceFlags.reduce != 0)
+    {
+        printLine(formatHeader2("Trace:"));
+        printTrace(logger.PrettyPrintLogs());
+    }
+
+    if (reduceSucceeded)
+    {
+        return 0;
+    }
+
+    // Reduce failed
+
+    if (commandLineFlags.verbose != 0)
+    {
+        printLine(formatLine("Exiting..."));
+    }
+
+    return 1;
+}
+
+int doParsing(CommandLineArgs commandLineFlags, std::vector<Token> tokens,
+              std::unique_ptr<LambdaTerm> &termPtr)
+{
+    printLine(formatHeader1("Phase: Parse"));
+
+    Flags parseFlags;
+    if (commandLineFlags.strict != 0)
+    {
+        parseFlags.Set(MustConsumeAllTokens);
+    }
+
+    Logger logger(Logger::Loud);
+    termPtr = LambdaTerm::FromTokens(tokens, logger, parseFlags);
+    bool parserPassed = !!termPtr;
+
+    printLine(formatHeader2(
+        parserPassed ? "Status: success - Term is syntactically valid."
+                     : "Status: failure - "
+                       "Term is "
+                       "syntactically "
+                       "invalid."));
+
+    printLine(formatHeader2("Output: " +
+                            (parserPassed ? std::string(*termPtr) : "<null>")));
+
+    if (commandLineFlags.traceFlags.parse != 0)
+    {
+        printLine(formatHeader2("Trace:"));
+        printTrace(logger.PrettyPrintLogs());
+    }
+
+    if (parserPassed)
+    {
+        return 0;
+    }
+
+    // Parser failed
+
+    // TODO: Should this depend on `verbose`? Consider what happens when
+    // other flags are or aren't set.
+    if (commandLineFlags.verbose != 0)
+    {
+        // TODO: This doesn't really fit with the current "header 1, header
+        // 2, line" scheme.
+        printLine(formatHeader2("Exiting..."));
+    }
+
+    return 1;
+}
+
+int doParsing(CommandLineArgs commandLineFlags, std::vector<Token> tokens,
+              std::unique_ptr<LambdaTerm> &termPtr)
+{
+    printLine(formatHeader1("Phase: Parse"));
+
+    Flags parseFlags;
+    if (commandLineFlags.strict != 0)
+    {
+        parseFlags.Set(MustConsumeAllTokens);
+    }
+
+    Logger logger(Logger::Loud);
+    termPtr = LambdaTerm::FromTokens(tokens, logger, parseFlags);
+    bool parserPassed = !!termPtr;
+
+    printLine(formatHeader2(
+        parserPassed ? "Status: success - Term is syntactically valid."
+                     : "Status: failure - "
+                       "Term is "
+                       "syntactically "
+                       "invalid."));
+
+    printLine(formatHeader2("Output: " +
+                            (parserPassed ? std::string(*termPtr) : "<null>")));
+
+    if (commandLineFlags.traceFlags.parse != 0)
+    {
+        printLine(formatHeader2("Trace:"));
+        printTrace(logger.PrettyPrintLogs());
+    }
+
+    if (parserPassed)
+    {
+        return 0;
+    }
+
+    // Parser failed
+
+    // TODO: Should this depend on `verbose`? Consider what happens when
+    // other flags are or aren't set.
+    if (commandLineFlags.verbose != 0)
+    {
+        // TODO: This doesn't really fit with the current "header 1, header
+        // 2, line" scheme.
+        printLine(formatHeader2("Exiting..."));
+    }
+
+    return 1;
+}
 
 int main(int argc, char **argv)
 {
@@ -225,7 +365,7 @@ int main(int argc, char **argv)
     }
 
     std::vector<std::string> positionalArgs;
-    CommandLineFlags commandLineFlags;
+    CommandLineArgs commandLineFlags;
     if (parseCommandLine(commandLineFlags, positionalArgs, argc, argv) != 0)
     {
         return 1;

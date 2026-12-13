@@ -1,6 +1,4 @@
-
-#ifndef JL_LAMBDACALCULUS_LOGGER_H
-#define JL_LAMBDACALCULUS_LOGGER_H
+#pragma once
 
 #include <cstdint>
 #include <functional>
@@ -73,5 +71,3 @@ class Logger
     LoggerVerbosity _verbositiy;
     LoggerOptions _opts;
 };
-
-#endif // INCLUDEhelpersLoggerLogger.h_

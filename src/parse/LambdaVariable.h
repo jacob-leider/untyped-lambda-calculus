@@ -15,7 +15,7 @@
 class LambdaVariable : public Term
 {
   public:
-    LambdaVariable(std::span<Token> tokens);
+    LambdaVariable(std::span<const Token> tokens);
     LambdaVariable(LambdaVariable &&) = default;
     LambdaVariable(const LambdaVariable &) = default;
     LambdaVariable &operator=(LambdaVariable &&) = default;
@@ -23,7 +23,7 @@ class LambdaVariable : public Term
     ~LambdaVariable() = default;
 
     static std::unique_ptr<LambdaVariable>
-    FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
+    FromTokens(std::span<const Token> tokens, int depth, Logger &logger,
                Flags flags = Flags(0));
 
     std::unique_ptr<LambdaVariable>

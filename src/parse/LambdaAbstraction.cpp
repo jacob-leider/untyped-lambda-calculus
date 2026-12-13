@@ -9,7 +9,7 @@
 
 LambdaAbstraction::LambdaAbstraction(std::unique_ptr<LambdaVariable> parameter,
                                      std::unique_ptr<LambdaTerm> body,
-                                     std::span<Token> tokens,
+                                     std::span<const Token> tokens,
                                      bool debruijnIndexNotation)
     : Term(tokens), _parameter(std::move(parameter)), _body(std::move(body)),
       _debruijnIndexNotation(debruijnIndexNotation)
@@ -17,7 +17,7 @@ LambdaAbstraction::LambdaAbstraction(std::unique_ptr<LambdaVariable> parameter,
 }
 
 std::unique_ptr<LambdaAbstraction>
-LambdaAbstraction::FromTokens(const std::span<Token> &tokens, int depth,
+LambdaAbstraction::FromTokens(std::span<const Token> tokens, int depth,
                               Logger &logger, Flags flags)
 {
     Flags sharedFlags;

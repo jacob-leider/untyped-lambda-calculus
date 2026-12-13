@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <string>
 
-LambdaVariable::LambdaVariable(std::span<Token> tokens) : Term(tokens)
+LambdaVariable::LambdaVariable(std::span<const Token> tokens) : Term(tokens)
 {
     if (tokens.size() != 1)
     {
@@ -30,7 +30,7 @@ std::string LambdaVariable::name() { return _name; }
 LambdaVariable::operator std::string() { return _name; }
 
 std::unique_ptr<LambdaVariable>
-LambdaVariable::FromTokens(const std::span<Token> &tokens, int depth,
+LambdaVariable::FromTokens(std::span<const Token> tokens, int depth,
                            Logger &logger, Flags flags)
 {
     logger.LogEntry("var: entered");

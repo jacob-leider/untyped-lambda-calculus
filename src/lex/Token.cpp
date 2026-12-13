@@ -19,4 +19,4 @@ Token::operator std::string() const
 
 Token Token::MakeEndToken() { return {}; }
 
-bool Token::IsEnd() { return _type == "end"; }
+bool Token::IsEnd() const { return _type == "end"; }

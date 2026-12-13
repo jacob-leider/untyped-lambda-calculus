@@ -6,22 +6,22 @@
 #include <cstddef>
 #include <getopt.h>
 #include <memory>
-#include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <variant>
 
-LambdaTerm::LambdaTerm(std::span<Token> tokens) : Term(tokens) {}
+LambdaTerm::LambdaTerm(std::span<const Token> tokens) : Term(tokens) {}
 
 std::unique_ptr<LambdaTerm>
-LambdaTerm::FromTokens(const std::span<Token> &tokens, Logger &logger,
+LambdaTerm::FromTokens(std::span<const Token> tokens, Logger &logger,
                        Flags flags)
 {
     return FromTokens(tokens, 0, logger, flags);
 }
 
 static std::unique_ptr<LambdaTerm>
-checkForEndAndReturn(LambdaTerm term, const std::span<Token> &tokens,
+checkForEndAndReturn(LambdaTerm term, const std::span<const Token> &tokens,
                      Logger &logger, Flags flags)
 {
     if (flags.Test(MustConsumeAllTokens) &&
@@ -52,8 +52,8 @@ checkForEndAndReturn(LambdaTerm term, const std::span<Token> &tokens,
 // Subterms are collected in the last phase of parsing for a given term.
 
 std::unique_ptr<LambdaTerm>
-LambdaTerm::FromTokens(const std::span<Token> &tokens, int depth,
-                       Logger &logger, Flags flags)
+LambdaTerm::FromTokens(std::span<const Token> tokens, int depth, Logger &logger,
+                       Flags flags)
 {
     size_t pos = 0;
 

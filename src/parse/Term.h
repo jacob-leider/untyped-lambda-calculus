@@ -16,7 +16,7 @@
 class Term
 {
   public:
-    Term(std::span<Token> tokens);
+    Term(std::span<const Token> tokens);
     Term(Term &&) = default;
     Term(const Term &) = default;
     Term &operator=(Term &&) = default;
@@ -30,9 +30,10 @@ class Term
   protected:
     // TODO: Make a few more of these, (e.g. MakeConstructionLog,
     // MakeNoneMatchedLog).
-    static std::string MakeFailureLog(std::string expected,
-                                      std::optional<Token> encountered);
-    static std::string MakeFailureLog(std::string expected,
-                                      std::span<Token> tokens, size_t pos);
-    std::span<Token> _tokens;
+    static std::string MakeFailureLog(const std::string &expected,
+                                      std::optional<const Token> encountered);
+    static std::string MakeFailureLog(const std::string &expected,
+                                      std::span<const Token> tokens,
+                                      size_t pos);
+    std::span<const Token> _tokens;
 };

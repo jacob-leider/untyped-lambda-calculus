@@ -59,6 +59,8 @@ std::optional<std::vector<Token>> Lexer::Tokenize(const std::string &input,
         if (matchedSize == 0)
         {
             // TODO: Point to the position in the error output
+            // TODO: Put this in a logger or error message rather than printing
+            // to stdout.
             std::cout << "Matched an empty string. Patterns cannot match empty "
                          "strings to ensure lexing will terminate.";
             std::cout << "- Name: " << _tokenSpecs[index].info.name << '\n';
