@@ -30,9 +30,9 @@ struct ProgramState
     CommandLineArgs commandLineArgs = {};
     std::string rawInput = std::string("");
     std::optional<std::vector<Token>> tokens = {std::nullopt};
-    // All members whose types are derived from `Term` will hold a span pointing
-    // at `tokens`, so they must be declared AFTER `tokens` so that all
-    // references to `tokens` are cleared before `tokens` is destroyed.
+    // All members whose types are derived from `Term` will hold a span that may
+    // point at `tokens`. These members are declared declared AFTER `tokens` so
+    // that all references to `tokens` are cleared before `tokens` is destroyed.
     std::unique_ptr<LambdaTerm> parsedTerm = nullptr;
     std::unique_ptr<LambdaTerm> dbiTerm = nullptr;
 };

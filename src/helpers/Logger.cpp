@@ -56,8 +56,10 @@ std::vector<std::string> Logger::PrettyPrintLogs() const
     size_t tabCount = 0;
     int lineCount = 0;
 
-    auto padWidth = std::max(_opts.minLineNumberPadWidth,
-                             static_cast<int>(log10(_lines.size()) + 1));
+    auto padWidth =
+        std::max(_opts.minLineNumberPadWidth,
+                 static_cast<int>(!_lines.empty() ? log10(_lines.size()) + 1
+                                                  : 1 /* log10(0) == -inf */));
 
     for (const auto &logLine : GetLogLines())
     {

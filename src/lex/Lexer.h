@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../helpers/Flags.h"
+#include "../helpers/Logger.h"
 #include "Token.h"
 #include <getopt.h>
 #include <iostream>
@@ -31,7 +32,7 @@ class Lexer
     ~Lexer() = default;
 
     std::optional<std::vector<Token>> Tokenize(const std::string &input,
-                                               Flags flags);
+                                               Logger &logger, Flags flags);
 
   private:
     struct CompiledTokenInfo

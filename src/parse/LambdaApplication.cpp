@@ -1,8 +1,6 @@
 #include "LambdaApplication.h"
 #include "LambdaTerm.h"
 #include <memory>
-#include <optional>
-#include <span>
 #include <string>
 #include <utility>
 

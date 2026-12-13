@@ -32,24 +32,28 @@ int doTokenization(ProgramState &programState)
     }
 
     Lexer lexer(UntypedLambdaCalculusTokens());
-    auto tokensMaybe = lexer.Tokenize(input, lexFlags);
+    Logger logger(Logger::Loud);
+    auto tokensMaybe = lexer.Tokenize(input, logger, lexFlags);
 
     bool lexerPassed = tokensMaybe.has_value();
     printLine(formatHeader2(lexerPassed
                                 ? "Status: success - Tokenization succeeded"
                                 : "Status: failure - Tokenization failed"));
 
-    printLine(formatHeader2(
-        "(!) Note: Lexer currently does not record a trace. --show-lex-trace "
-        "determines whether the output token sequence is shown. Nothing is "
-        "printed on failure."));
-
     // If lexer failed, `tokens.value()` is nullopt, so don't try to iterate
     // over it.
-    if (lexerPassed && commandLineArgs.traceFlags.lex != 0)
+    if (lexerPassed)
     {
+        // TODO: This can print quite a bit. By default we should cut it off at
+        // some point. On top of that it should be configurable via CLI flags.
         printLine(formatHeader2("Output:")); // TODO: Re-title
         printLexerOutput(tokensMaybe.value());
+    }
+
+    if (commandLineArgs.traceFlags.lex != 0)
+    {
+        printLine(formatHeader2("Trace:")); // TODO: Re-title
+        printTrace(logger.PrettyPrintLogs());
     }
 
     if (lexerPassed)

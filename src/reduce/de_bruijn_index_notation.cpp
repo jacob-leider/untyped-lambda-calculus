@@ -3,6 +3,11 @@
 #include "../parse/LambdaTerm.h"
 #include "../parse/LambdaVariable.h"
 
+#include <algorithm>
+#include <memory>
+#include <string>
+#include <utility>
+
 std::unique_ptr<LambdaTerm> LambdaTerm::ReduceToDeBruijnIndices(Logger &logger)
 {
     std::unordered_map<std::string, int> freeVariables;
@@ -28,16 +33,16 @@ LambdaTerm::ReduceToDeBruijnIndices(DeBruijnIndexState &state, Logger &logger)
             return {};
         }
 
-        auto transformedVar = ptr->ReduceToDeBruijnIndices(state, logger);
+        auto transformedTerm = ptr->ReduceToDeBruijnIndices(state, logger);
 
-        if (!transformedVar)
+        if (!transformedTerm)
         {
             logger.LogExit("ter: reduction failed");
             return {};
         }
 
         return std::make_unique<LambdaTerm>(
-            LambdaTerm(_tokens, std::move(transformedVar)));
+            LambdaTerm(_tokensSpan, std::move(transformedTerm)));
     };
 
     auto overloadedFunc = overloaded{
@@ -83,8 +88,11 @@ LambdaAbstraction::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
         return {};
     }
 
-    auto term = LambdaAbstraction(std::move(transformedParameter),
-                                  std::move(transformedBody), _tokens, true);
+    // FIXME: Does passing convertee's tokens in actually make sense? I do not
+    // think so.
+    auto term =
+        LambdaAbstraction(std::move(transformedParameter),
+                          std::move(transformedBody), _tokensSpan, true);
 
     logger.LogExit("abs: reduction succeeded");
     return std::make_unique<LambdaAbstraction>(std::move(term));
@@ -131,18 +139,12 @@ LambdaApplication::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
         return {};
     }
 
+    // FIXME: Does passing convertee's tokens in actually make sense? I do not
+    // think so.
     auto term = LambdaApplication(std::move(transformedCaller),
-                                  std::move(transformedCallee), _tokens);
+                                  std::move(transformedCallee), _tokensSpan);
 
     return std::make_unique<LambdaApplication>(std::move(term));
-}
-
-auto makeVariableFromStr(std::string name)
-{
-    auto indexToken = Token::MakeVariable(std::move(name));
-    std::vector<Token> indexTokenSingleton = {indexToken};
-    auto term = LambdaVariable(std::span<Token>(indexTokenSingleton));
-    return std::make_unique<LambdaVariable>(std::move(term));
 }
 
 std::unique_ptr<LambdaVariable>
@@ -152,15 +154,17 @@ LambdaVariable::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
     auto &freeVariables = state.freeVariables;
     auto &boundVariables = state.freeVariables;
 
-    if (boundVariables.contains(_name))
+    if (boundVariables.contains(name()))
     {
         // Handle bound case.
-        return makeVariableFromStr(std::to_string(boundVariables[_name]));
+        auto tramsformedVar =
+            LambdaVariable::FromName(std::to_string(boundVariables[name()]));
+        return tramsformedVar;
     }
 
     // Variable is free.
 
-    if (!freeVariables.contains(_name))
+    if (!freeVariables.contains(name()))
     {
         // free and new.
 
@@ -169,8 +173,10 @@ LambdaVariable::ReduceToDeBruijnIndices(DeBruijnIndexState &state,
         // be assigned the same index and collide.
 
         auto index = freeVariables.size();
-        freeVariables[_name] = static_cast<int>(index);
+        freeVariables[name()] = static_cast<int>(index);
     }
 
-    return makeVariableFromStr(std::to_string(freeVariables[_name]));
+    auto tramsformedVar =
+        LambdaVariable::FromName(std::to_string(freeVariables[name()]));
+    return tramsformedVar;
 }

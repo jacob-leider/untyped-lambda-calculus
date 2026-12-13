@@ -117,14 +117,39 @@ void printUsage()
     }
 }
 
+int getInput(ProgramState &programState,
+             const std::vector<std::string> &positionalArgs)
+{
+    if (programState.commandLineArgs.getInputFromFile == 0)
+    {
+        if (positionalArgs.empty())
+        {
+            printUsage();
+            return 1;
+        }
+
+        // Get first positional arg
+        programState.rawInput = positionalArgs[0];
+    }
+    else
+    {
+        if (populateInput(programState) != 0)
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
 int parseCommandLine(ProgramState &programState, int argc, char **argv)
 {
     auto &commandLineArgs = programState.commandLineArgs;
 
     int opt;
-    while ((opt = getopt_long(argc, argv, "f:s",
-                              makeLongOpts(commandLineArgs).data(), nullptr)) !=
-           -1)
+    while ((opt = getopt_long(argc, argv,
+                              "f:", makeLongOpts(commandLineArgs).data(),
+                              nullptr)) != -1)
     {
         switch (opt)
         {
@@ -145,25 +170,9 @@ int parseCommandLine(ProgramState &programState, int argc, char **argv)
         positionalArgs.emplace_back(argv[i]);
     }
 
-    // Get input
-    if (commandLineArgs.getInputFromFile == 0)
+    if (getInput(programState, positionalArgs) != 0)
     {
-        if (positionalArgs.empty())
-        {
-            printUsage();
-            return 1;
-        }
-
-        // Get first positional arg
-        programState.rawInput = positionalArgs[0];
-    }
-    else
-    {
-        if (populateInput(programState) != 0)
-        {
-            printLine("Error reading file. Exiting...");
-            return 1;
-        }
+        return 1;
     }
 
     return 0;

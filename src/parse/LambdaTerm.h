@@ -25,8 +25,6 @@ template <class... Ts> struct overloaded : Ts...
     using Ts::operator()...;
 };
 
-// TODO: STOP USING OPTIONAL WITH UNIQUE PTRS YOU MORON
-
 /// Base class for lambda terms. ::FromTokens implements an LL(k)-parser. Though
 /// `k` is small, it may change as I build on the current implementation, so I
 /// will not commit to bounds on the number of lookahead tokens.

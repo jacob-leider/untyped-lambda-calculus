@@ -45,10 +45,7 @@ int doReduction(ProgramState &programState)
 
     // Reduce failed
 
-    if (commandLineArgs.verbose != 0)
-    {
-        printLine(formatLine("Exiting..."));
-    }
+    printLine(formatLine("Exiting..."));
 
     return 1;
 }

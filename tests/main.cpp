@@ -49,7 +49,9 @@ int runCase(int caseId, auto cases)
     // TODO: This should be a parameter to `runCase`.
     Lexer lexer(UntypedLambdaCalculusTokens());
 
-    auto tokensMaybe = lexer.Tokenize(input, lexFlags);
+    Logger lexLogger(Logger::Loud);
+
+    auto tokensMaybe = lexer.Tokenize(input, lexLogger, lexFlags);
     if (!tokensMaybe.has_value())
     {
         std::cout << "Lexer failure. Fucking idiot\n";

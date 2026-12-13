@@ -53,14 +53,9 @@ int doParsing(ProgramState &programState)
 
     // Parsing failed
 
-    // TODO: Should this depend on `verbose`? Consider what happens when
-    // other flags are or aren't set.
-    if (commandLineArgs.verbose != 0)
-    {
-        // TODO: This doesn't really fit with the current "header 1, header
-        // 2, line" scheme.
-        printLine(formatHeader2("Exiting..."));
-    }
+    // TODO: This doesn't really fit with the current "header 1, header
+    // 2, line" scheme.
+    printLine(formatHeader2("Exiting..."));
 
     return 1;
 }
