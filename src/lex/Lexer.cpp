@@ -22,6 +22,11 @@ std::optional<std::vector<Token>> Lexer::Tokenize(const std::string &input,
     size_t pos = 0;
     while (pos < input.size())
     {
+        // 1. Move to the next non-whitespace character. Whitespace characters
+        // are ignored.
+        pos = input.find_first_not_of(" \t\n\r\f\v", pos);
+
+        // 2. Try to match any token.
         static auto flags = std::regex_constants::match_continuous;
         std::smatch match;
 
@@ -42,7 +47,7 @@ std::optional<std::vector<Token>> Lexer::Tokenize(const std::string &input,
         // If we didn't match anything, we've failed.
         if (_tokenSpecs.size() <= index)
         {
-            std::cout << "Unexpected character sequence '" << input[0]
+            std::cout << "Unexpected character sequence '" << input[pos]
                       << "...' at position " << pos << '\n';
             // TODO: Point to the position in the error output
             return {std::nullopt};

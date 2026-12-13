@@ -51,18 +51,6 @@ LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
     pos += firstTerm->size();
 
     // +-----------------------------------------------------------------------+
-    // |                                 space                                 |
-    // +-----------------------------------------------------------------------+
-
-    if (pos >= tokens.size() || tokens[pos].type() != "space")
-    {
-        logger.LogExit(MakeFailureLog("space", tokens, pos));
-        return {};
-    }
-
-    pos++;
-
-    // +-----------------------------------------------------------------------+
     // |                               applicand                               |
     // +-----------------------------------------------------------------------+
 

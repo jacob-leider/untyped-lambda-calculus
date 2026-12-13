@@ -44,18 +44,9 @@ static TokenInfo RParenToken()
     };
 }
 
-static TokenInfo SpaceToken()
-{
-    return {
-        .pattern = " ",
-        .name = "space",
-    };
-}
-
 auto UntypedLambdaCalculusTokens()
 {
     return std::vector{
-        VarToken(),    LamToken(),    DotToken(),
-        LParenToken(), RParenToken(), SpaceToken(),
+        VarToken(), LamToken(), DotToken(), LParenToken(), RParenToken(),
     };
 }
