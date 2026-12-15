@@ -13,6 +13,11 @@
 #include <string>
 #include <vector>
 
+// REVIEWERS: DO NOT REVIEW THIS. IT WILL BE DELETED WITHIN THE NEXT FEW COMMITS
+
+// TODO:
+// Overhaul this entire runner.
+
 #include "../src/lex/untypedlambdacalculus.h"
 
 // TODO: Overhaul this test runner to use new CLI functionality.
@@ -44,7 +49,9 @@ int runCase(int caseId, auto cases)
     // TODO: This should be a parameter to `runCase`.
     Lexer lexer(UntypedLambdaCalculusTokens());
 
-    auto tokensMaybe = lexer.Tokenize(input, lexFlags);
+    Logger lexLogger(Logger::Loud);
+
+    auto tokensMaybe = lexer.Tokenize(input, lexLogger, lexFlags);
     if (!tokensMaybe.has_value())
     {
         std::cout << "Lexer failure. Fucking idiot\n";

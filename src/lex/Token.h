@@ -24,7 +24,7 @@ class Token
 
     static Token MakeVariable(std::string name) { return {"var", name}; }
 
-    bool IsEnd();
+    bool IsEnd() const;
 
   protected:
     friend class Lexer; // Needs to be able to construct tokens as it pleases.

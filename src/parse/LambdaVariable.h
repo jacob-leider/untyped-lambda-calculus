@@ -10,20 +10,25 @@
 #include <optional>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 class LambdaVariable : public Term
 {
   public:
-    LambdaVariable(std::span<Token> tokens);
+    LambdaVariable(std::span<const Token> tokens);
     LambdaVariable(LambdaVariable &&) = default;
-    LambdaVariable(const LambdaVariable &) = default;
-    LambdaVariable &operator=(LambdaVariable &&) = default;
-    LambdaVariable &operator=(const LambdaVariable &) = default;
+    // Copy constructors deleted for now since these can own the token sequences
+    // their spans point at.
+    // TODO: Implement copy constructors that copy the
+    // underlying token sequences.
+    LambdaVariable(const LambdaVariable &) = delete;
+    LambdaVariable &operator=(LambdaVariable &&) = delete;
+    LambdaVariable &operator=(const LambdaVariable &) = delete;
     ~LambdaVariable() = default;
 
     static std::unique_ptr<LambdaVariable>
-    FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
+    FromTokens(std::span<const Token> tokens, int depth, Logger &logger,
                Flags flags = Flags(0));
 
     std::unique_ptr<LambdaVariable>
@@ -35,5 +40,10 @@ class LambdaVariable : public Term
     operator std::string();
 
   private:
+    LambdaVariable(std::vector<Token> tokens);
+    void Init();
+
+    static std::unique_ptr<LambdaVariable> FromName(std::string name);
+
     std::string _name;
 };

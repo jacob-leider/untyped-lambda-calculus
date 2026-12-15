@@ -1,3 +1,4 @@
+#pragma once
 
 #include "Lexer.h"
 #include "Token.h"

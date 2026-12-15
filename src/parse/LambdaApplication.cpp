@@ -1,21 +1,19 @@
 #include "LambdaApplication.h"
 #include "LambdaTerm.h"
 #include <memory>
-#include <optional>
-#include <span>
 #include <string>
 #include <utility>
 
 LambdaApplication::LambdaApplication(std::unique_ptr<LambdaTerm> function,
                                      std::unique_ptr<LambdaTerm> applicand,
-                                     std::span<Token> tokens)
+                                     std::span<const Token> tokens)
     : Term(tokens), _function(std::move(function)),
       _applicand(std::move(applicand))
 {
 }
 
 std::unique_ptr<LambdaApplication>
-LambdaApplication::FromTokens(const std::span<Token> &tokens, int depth,
+LambdaApplication::FromTokens(std::span<const Token> tokens, int depth,
                               Logger &logger, Flags flags)
 {
     logger.LogEntry("app: enter");

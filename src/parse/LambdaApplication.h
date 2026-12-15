@@ -15,7 +15,7 @@ class LambdaApplication : public Term
   public:
     LambdaApplication(std::unique_ptr<LambdaTerm> function,
                       std::unique_ptr<LambdaTerm> applicand,
-                      std::span<Token> tokens);
+                      std::span<const Token> tokens);
     LambdaApplication(LambdaApplication &&) = default;
     LambdaApplication(const LambdaApplication &) = delete;
     LambdaApplication &operator=(LambdaApplication &&) = default;
@@ -23,7 +23,7 @@ class LambdaApplication : public Term
     ~LambdaApplication() = default;
 
     static std::unique_ptr<LambdaApplication>
-    FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
+    FromTokens(std::span<const Token> tokens, int depth, Logger &logger,
                Flags flags = Flags(0));
 
     std::unique_ptr<LambdaApplication>

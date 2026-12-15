@@ -15,7 +15,8 @@ class LambdaAbstraction : public Term
 {
   public:
     LambdaAbstraction(std::unique_ptr<LambdaVariable> parameter,
-                      std::unique_ptr<LambdaTerm> body, std::span<Token> tokens,
+                      std::unique_ptr<LambdaTerm> body,
+                      std::span<const Token> tokens,
                       bool debruijnIndexNotation = false);
 
     LambdaAbstraction(LambdaAbstraction &&) = default;
@@ -25,7 +26,7 @@ class LambdaAbstraction : public Term
     ~LambdaAbstraction() = default;
 
     static std::unique_ptr<LambdaAbstraction>
-    FromTokens(const std::span<Token> &tokens, int depth, Logger &logger,
+    FromTokens(std::span<const Token> tokens, int depth, Logger &logger,
                Flags flags = Flags(0));
 
     std::unique_ptr<LambdaAbstraction>

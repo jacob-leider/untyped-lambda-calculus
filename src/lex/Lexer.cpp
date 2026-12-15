@@ -1,5 +1,5 @@
 #include "Lexer.h"
-#include <iostream>
+#include <format>
 #include <optional>
 #include <regex>
 #include <string>
@@ -16,7 +16,7 @@ Lexer::Lexer(const std::vector<TokenInfo> &tokenSpecs)
 }
 
 std::optional<std::vector<Token>> Lexer::Tokenize(const std::string &input,
-                                                  Flags flags)
+                                                  Logger &logger, Flags flags)
 {
     std::vector<Token> tokens;
     size_t pos = 0;
@@ -26,8 +26,14 @@ std::optional<std::vector<Token>> Lexer::Tokenize(const std::string &input,
         // are ignored.
         pos = input.find_first_not_of(" \t\n\r\f\v", pos);
 
+        if (pos == std::string::npos)
+        {
+            // Trailing whitespace. Abort.
+            break;
+        }
+
         // 2. Try to match any token.
-        static auto flags = std::regex_constants::match_continuous;
+        static auto regexFlags = std::regex_constants::match_continuous;
         std::smatch match;
 
         size_t index = 0;
@@ -35,7 +41,7 @@ std::optional<std::vector<Token>> Lexer::Tokenize(const std::string &input,
         {
             if (std::regex_search(input.cbegin() + static_cast<long>(pos),
                                   input.cend(), match, info.compiledRegex,
-                                  flags))
+                                  regexFlags))
             {
                 // Accept first match
                 break;
@@ -47,9 +53,10 @@ std::optional<std::vector<Token>> Lexer::Tokenize(const std::string &input,
         // If we didn't match anything, we've failed.
         if (_tokenSpecs.size() <= index)
         {
-            std::cout << "Unexpected character sequence '" << input[pos]
-                      << "...' at position " << pos << '\n';
             // TODO: Point to the position in the error output
+            logger.Log(std::format(
+                "Unexpected character sequence {}... at position {}",
+                input[pos], pos));
             return {std::nullopt};
         }
 
@@ -59,11 +66,11 @@ std::optional<std::vector<Token>> Lexer::Tokenize(const std::string &input,
         if (matchedSize == 0)
         {
             // TODO: Point to the position in the error output
-            std::cout << "Matched an empty string. Patterns cannot match empty "
-                         "strings to ensure lexing will terminate.";
-            std::cout << "- Name: " << _tokenSpecs[index].info.name << '\n';
-            std::cout << "- Pattern: " << _tokenSpecs[index].info.pattern
-                      << '\n';
+            logger.Log(std::format(
+                "Matched an empty string. Patterns cannot match empty "
+                "strings to ensure lexing will terminate. Name: {}, Pattern: "
+                "{}",
+                _tokenSpecs[index].info.name, _tokenSpecs[index].info.pattern));
             return {std::nullopt};
         }
 

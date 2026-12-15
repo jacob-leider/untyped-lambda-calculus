@@ -4,16 +4,17 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
-LambdaVariable::LambdaVariable(std::span<Token> tokens) : Term(tokens)
+void LambdaVariable::Init()
 {
-    if (tokens.size() != 1)
+    if (_tokensSpan.size() != 1)
     {
         throw std::runtime_error("Tried to construct a lambda variable "
                                  "with more than one token.");
     }
 
-    const auto &token = tokens.front();
+    const auto &token = _tokensSpan.front();
 
     if (token.type() != "var")
     {
@@ -25,12 +26,30 @@ LambdaVariable::LambdaVariable(std::span<Token> tokens) : Term(tokens)
     _name = token.raw();
 }
 
+LambdaVariable::LambdaVariable(std::span<const Token> tokens) : Term(tokens)
+{
+    Init();
+}
+
+LambdaVariable::LambdaVariable(std::vector<Token> tokens)
+    : Term(std::move(tokens))
+{
+    Init();
+}
+
+std::unique_ptr<LambdaVariable> LambdaVariable::FromName(std::string name)
+{
+    std::vector<Token> tokens{Token::MakeVariable(std::move(name))};
+    auto term = LambdaVariable(tokens);
+    return std::make_unique<LambdaVariable>(std::move(term));
+}
+
 std::string LambdaVariable::name() { return _name; }
 
-LambdaVariable::operator std::string() { return _name; }
+LambdaVariable::operator std::string() { return name(); }
 
 std::unique_ptr<LambdaVariable>
-LambdaVariable::FromTokens(const std::span<Token> &tokens, int depth,
+LambdaVariable::FromTokens(std::span<const Token> tokens, int depth,
                            Logger &logger, Flags flags)
 {
     logger.LogEntry("var: entered");
@@ -47,5 +66,5 @@ LambdaVariable::FromTokens(const std::span<Token> &tokens, int depth,
 
     logger.LogExit("var: constructed - " + std::string(term));
 
-    return std::make_unique<LambdaVariable>(term);
+    return std::make_unique<LambdaVariable>(std::move(term));
 }
